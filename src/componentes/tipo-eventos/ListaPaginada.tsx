@@ -16,17 +16,30 @@ type TResponseDataLista = {
   totalPaginas: number
 }
 
+const filtrarItens = (
+  itens: TItemLinha[],
+  filtro: Record<string, unknown> | null,
+  idsExcluidos: number[],
+) =>
+  itens.filter((item) => {
+    if (idsExcluidos.includes(item.id)) return false;
+    if (filtro?.localOcorrencia && item.localOcorrencia !== filtro.localOcorrencia) return false;
+    if (filtro?.letivo && item.letivo !== filtro.letivo) return false;
+    if (typeof filtro?.descricao === "string" && filtro.descricao) {
+      return item.descricao.toLowerCase().includes(filtro.descricao.toLowerCase());
+    }
+    return true;
+  });
+
 type TListaPaginadaProps = {
   colunas: any[];
   multiSelecao?: boolean;
   onClick?: (item: any, colunaClicada: any) => void;
   onSelecionarLinhas?: (ids: Array<string | number>) => void;
   selecionarItems?: (itens: any[]) => void;
-  url: string;
   colunaChave: keyof TItemLinha;
   filtro: Record<string, unknown> | null;
   filtroEhValido?: boolean;
-  paramArrayFormat?: 'brackets' | 'indices' | 'repeat' | 'comma';
   temPaginacao?: boolean;
   setLista?: (novaLista: any[], listaAtual: any[]) => void;
   showSizeChanger?: boolean;
@@ -149,20 +162,7 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
 
     new Promise<{ data: TResponseDataLista; status: number }>((resolve) => {
       setTimeout(() => {
-        let filteredItems = mockTipoEventos;
-
-        if (idsMockadosDeletados.length > 0) {
-          filteredItems = filteredItems.filter(item => !idsMockadosDeletados.includes(item.id));
-        }
-        if (filtro?.localOcorrencia) {
-          filteredItems = filteredItems.filter(item => item.localOcorrencia === filtro?.localOcorrencia);
-        }
-        if (filtro?.letivo) {
-          filteredItems = filteredItems.filter(item => item.letivo === filtro?.letivo);
-        }
-        if (filtro?.descricao) {
-          filteredItems = filteredItems.filter(item => item.descricao.toLowerCase().includes((filtro?.descricao as string).toLowerCase()));
-        }
+        const filteredItems = filtrarItens(mockTipoEventos, filtro, idsMockadosDeletados);
 
         const totalRegistros = filteredItems.length;
         const totalPaginas = Math.ceil(totalRegistros / paginaAtual.pageSize);
@@ -181,7 +181,7 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
       }, 1000);
     })
       .then((resposta) => {
-        const data = resposta.data as TResponseDataLista;
+        const data = resposta.data;
         statusCode = resposta.status;
         setLinhas([]);
         setTotal(data.totalRegistros);

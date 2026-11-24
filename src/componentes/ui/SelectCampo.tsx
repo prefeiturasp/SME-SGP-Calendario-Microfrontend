@@ -60,7 +60,10 @@ export const SelectCampo = ({
         value: textoDoCampo(item[valueOption]),
         label: textoDoCampo(item[valueText]),
       }))}
-        onChange={(selecionado) => onChange((selecionado ?? "") as string | string[])}
+        onChange={(selecionado) => {
+          if (Array.isArray(selecionado)) onChange(selecionado.map(String));
+          else onChange(selecionado == null ? "" : String(selecionado));
+        }}
       />
     </Spin>
     {erro && <div className="campo-erro">{erro}</div>}

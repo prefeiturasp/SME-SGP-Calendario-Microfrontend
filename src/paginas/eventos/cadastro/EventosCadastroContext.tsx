@@ -6,7 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type MutableRefObject,
+  type RefObject,
   type ReactNode,
 } from "react";
 import type { Dayjs } from "dayjs";
@@ -30,7 +30,7 @@ export type ValoresEvento = {
   dataFim: Dayjs | "";
   letivo: number;
   descricao: string;
-  recorrenciaEventos: unknown | null;
+  recorrenciaEventos: unknown;
 };
 
 export type CalendarioCadastro = Omit<TipoCalendarioDetalhe, "id"> & {
@@ -54,7 +54,7 @@ export const valoresIniciaisPadrao: ValoresEvento = {
 };
 
 type ContextoCadastro = {
-  formRef: MutableRefObject<FormikProps<ValoresEvento> | null>;
+  formRef: RefObject<FormikProps<ValoresEvento> | null>;
   emEdicao: boolean;
   setEmEdicao: (valor: boolean) => void;
   podeAlterarEvento: boolean;

@@ -65,7 +65,7 @@ export const bimestresParaSalvar = (
       .filter((item) => item.valor !== OPCAO_TODOS)
       .map((item) => Number(item.valor));
   }
-  return selecionados.map((item) => Number(item));
+  return selecionados.map(Number);
 };
 
 export const montarListaBimestres = (ejaOuCelp: boolean) => {

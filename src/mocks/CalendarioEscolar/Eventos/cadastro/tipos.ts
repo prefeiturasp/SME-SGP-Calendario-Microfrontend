@@ -43,7 +43,7 @@ export type EventoDetalhe = {
   alteradoPor?: string;
   alteradoRF?: string;
   alteradoEm?: string;
-  recorrenciaEventos: unknown | null;
+  recorrenciaEventos: unknown;
 };
 
 /** Corpo enviado em POST/PUT `v1/calendarios/eventos`. */
@@ -59,7 +59,7 @@ export type PayloadEvento = {
   dataFim: Date | null;
   letivo: number;
   descricao?: string;
-  recorrenciaEventos: unknown | null;
+  recorrenciaEventos: unknown;
   tiposCalendarioParaCopiar: { tipoCalendarioId: string; nomeCalendario: string }[];
   AlterarARecorrenciaCompleta?: boolean;
   DataConfirmada?: boolean;

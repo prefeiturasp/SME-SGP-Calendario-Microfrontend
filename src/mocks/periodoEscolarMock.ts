@@ -99,8 +99,8 @@ const periodosReferencia: Record<number, PeriodoEscolarApi> = {
 };
 
 const rejeitar = (mensagem: string): never => {
-  // Mesmo formato de erro consumido pelos alertas atuais e pelo futuro adaptador de BFF.
-  throw { response: { data: { mensagens: [mensagem] } } };
+  const falha = new Error(mensagem);
+  throw Object.assign(falha, { response: { data: { mensagens: [mensagem] } } });
 };
 
 const obterCalendario = (id: number | string) =>

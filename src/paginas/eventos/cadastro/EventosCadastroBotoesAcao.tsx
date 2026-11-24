@@ -86,8 +86,8 @@ const EventosCadastroBotoesAcao = () => {
         sucesso("Evento excluído com sucesso");
         navigate(urlLista);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setExibirLoader(false);
     }

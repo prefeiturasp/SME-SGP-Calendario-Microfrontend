@@ -11,7 +11,7 @@ import { Loader } from "../../componentes/ui/Loader";
 import { SelectAutocomplete } from "../../componentes/ui/SelectAutocomplete";
 import { confirmar, sucesso } from "../../core/config/alertas";
 import { ROTAS, ehCalendarioAnual, type TipoCalendario } from "../../core/constantes";
-import { diasEntre, paraDia, type ValorData } from "../../core/datas";
+import { diasEntre, paraDia } from "../../core/datas";
 import {
   aplicarDatasNoFechamento,
   type FechamentoAbertura,
@@ -20,9 +20,6 @@ import {
 import { verificaSomenteConsulta } from "../../core/sessao";
 import { esquemaFechamentoAbertura } from "../../core/validacao/esquemaDatas";
 import type { RootState } from "../../types/redux";
-
-// import { calendarioService } from "../../services/calendarioService";
-// import { periodoFechamentoService } from "../../services/periodoFechamentoService";
 
 type Formulario = FormikProps<Record<string, unknown>>;
 
@@ -325,8 +322,8 @@ const PeriodoFechamentoAbertura = () => {
                       placeholder="Início do Bimestre"
                       desabilitado={desabilitarCampos}
                       diasParaHabilitar={diasEntre(
-                        item.inicioMinimo as ValorData,
-                        item.finalMaximo as ValorData,
+                        item.inicioMinimo,
+                        item.finalMaximo,
                       )}
                       onChange={() => setModoEdicao(true)}
                     />
@@ -338,8 +335,8 @@ const PeriodoFechamentoAbertura = () => {
                       placeholder="Fim do Bimestre"
                       desabilitado={desabilitarCampos}
                       diasParaHabilitar={diasEntre(
-                        item.inicioMinimo as ValorData,
-                        item.finalMaximo as ValorData,
+                        item.inicioMinimo,
+                        item.finalMaximo,
                       )}
                       onChange={() => setModoEdicao(true)}
                     />

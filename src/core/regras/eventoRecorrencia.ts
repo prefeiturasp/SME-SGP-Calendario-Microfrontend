@@ -21,16 +21,18 @@ export type RecorrenciaPayload = {
   repeteACada: number;
 };
 
+const diasDaSemanaDoPayload = (recorrencia: RecorrenciaTela) => {
+  if (recorrencia.diasSemana.length) return recorrencia.diasSemana.map((item) => item.valor);
+  if (recorrencia.diaSemana) return [recorrencia.diaSemana];
+  return [];
+};
+
 /** Converte o estado do modal "Repetir" no objeto enviado à API. */
 export const paraPayloadRecorrencia = (recorrencia: RecorrenciaTela): RecorrenciaPayload => ({
   dataInicio: recorrencia.dataInicio,
   dataFim: recorrencia.dataTermino,
   diaDeOcorrencia: recorrencia.diaNumero,
-  diasDaSemana: recorrencia.diasSemana.length
-    ? recorrencia.diasSemana.map((item) => item.valor)
-    : recorrencia.diaSemana
-      ? [recorrencia.diaSemana]
-      : [],
+  diasDaSemana: diasDaSemanaDoPayload(recorrencia),
   padrao: recorrencia.tipoRecorrencia.value,
   padraoRecorrenciaMensal: recorrencia.padraoRecorrencia,
   repeteACada: recorrencia.quantidadeRecorrencia,
@@ -73,7 +75,7 @@ export const recorrenciaValida = (r: RecorrenciaTela) => {
 export const textoDiasSemana = (dias: { descricao: string }[]) => {
   if (!dias.length) return "";
   if (dias.length === 1) return `Ocorre a cada ${dias[0].descricao}`;
-  const ultimo = dias[dias.length - 1].descricao;
+  const ultimo = dias.at(-1)?.descricao ?? "";
   const anteriores = dias.slice(0, -1).map((d) => d.descricao);
   return `Ocorre a cada ${anteriores.join(", ")} e ${ultimo}`;
 };

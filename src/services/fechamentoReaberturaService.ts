@@ -39,7 +39,10 @@ export const fechamentoReaberturaService = {
     ),
   obterPorId: (id: string | number) => getSgp<ReaberturaDetalhe>(`${urlPadrao}/${id}`),
   salvar: (parametros: Record<string, unknown>) => {
-    if (parametros.id) return putSgp(`${urlPadrao}/${String(parametros.id)}`, parametros);
+    const id = parametros.id;
+    if ((typeof id === "string" || typeof id === "number") && id) {
+      return putSgp(`${urlPadrao}/${id}`, parametros);
+    }
     return postSgp(urlPadrao, parametros);
   },
   deletar: (ids: Array<string | number>) => deleteSgp(urlPadrao, ids),

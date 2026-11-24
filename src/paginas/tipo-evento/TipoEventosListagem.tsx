@@ -12,6 +12,14 @@ import { verificaSomenteConsulta } from '~/core/sessao';
 import { useNavigate } from 'react-router-dom';
 import type { RootState } from '~/types/redux';
 
+const adiar = (acao: (texto: string) => void, espera: number) => {
+  let timeout: ReturnType<typeof setTimeout>;
+  return (texto: string) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => acao(texto), espera);
+  };
+};
+
 type TTipoEventoSelecionado = {
   id: number;
   descricao: string;
@@ -135,22 +143,11 @@ export const TipoEventosListagem = () => {
 
   const [nomeTipoEvento, setNomeTipoEvento] = useState('');
 
-  const aoDigitarNomeTipoEvento = (value: string) => {
-    // utiliza debounce para evitar múltiplas chamadas à API enquanto o usuário digita
-    const debounce = (func: Function, wait: number) => {
-      let timeout: NodeJS.Timeout;
-      return (...args: any[]) => {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(this, args), wait);
-      };
-    };
-
-    const debounced = debounce((value: string) => {
-      setNomeTipoEvento(value);
-      setFiltro({ ...filtro, descricao: value });
-    }, 500);
-
-    debounced(value);
+  const aoDigitarNomeTipoEvento = (texto: string) => {
+    adiar((valor) => {
+      setNomeTipoEvento(valor);
+      setFiltro({ ...filtro, descricao: valor });
+    }, 500)(texto);
   };
 
   const aoSelecionarItems = (items: TTipoEventoSelecionado[]) => {
@@ -229,7 +226,6 @@ export const TipoEventosListagem = () => {
 
         <div style={{ marginTop: 20 }}>
           <ListaPaginada
-            url="v1/calendarios/eventos/tipos/listar"
             id="lista-tipo-eventos"
             colunaChave="id"
             colunas={colunas}

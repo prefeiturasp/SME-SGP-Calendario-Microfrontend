@@ -60,10 +60,10 @@ const opcoesModalidade = [
   { value: ModalidadeTipoCalendario.CELP, label: "CELP" },
 ];
 
-const modalidadesComSemestre: number[] = [
+const modalidadesComSemestre = new Set<number>([
   ModalidadeTipoCalendario.EJA,
   ModalidadeTipoCalendario.CELP,
-];
+]);
 
 const esquemaFormulario = Yup.object({
   nome: Yup.string().required("Nome obrigatório").max(50, "Máximo 50 caracteres"),
@@ -72,7 +72,7 @@ const esquemaFormulario = Yup.object({
   periodo: Yup.mixed().required("Período obrigatório"),
   situacao: Yup.boolean().required("Situação obrigatória"),
   semestre: Yup.mixed().when("modalidade", {
-    is: (modalidade: string) => modalidadesComSemestre.includes(Number(modalidade)),
+    is: (modalidade: string) => modalidadesComSemestre.has(Number(modalidade)),
     then: (schema) => schema.required("Semestre obrigatório"),
     otherwise: (schema) => schema.notRequired(),
   }),
@@ -167,7 +167,7 @@ const TipoCalendarioCadastro = () => {
           alteradoEm: data.alteradoEm,
         });
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoDados(false);
       });
@@ -188,7 +188,7 @@ const TipoCalendarioCadastro = () => {
         const anos = Array.isArray(data) ? data : [];
         setAnosLetivos(anos);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoAnos(false);
       });
@@ -208,7 +208,7 @@ const TipoCalendarioCadastro = () => {
   );
 
   const salvar = async (valores: ValoresFormulario) => {
-    const semestreObrigatorio = modalidadesComSemestre.includes(
+    const semestreObrigatorio = modalidadesComSemestre.has(
       Number(valores.modalidade),
     );
     if (semestreObrigatorio && !valores.semestre) {
@@ -233,8 +233,8 @@ const TipoCalendarioCadastro = () => {
       salvarTipoCalendarioMockado(dados);
       sucesso("Suas informações foram salvas com sucesso.");
       navigate(ROTAS.TIPO_CALENDARIO_ESCOLAR);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setSalvando(false);
     }
@@ -255,8 +255,8 @@ const TipoCalendarioCadastro = () => {
       await calendarioService.excluirTiposCalendario([id]);
       sucesso("Tipo de calendário excluído com sucesso.");
       navigate(ROTAS.TIPO_CALENDARIO_ESCOLAR);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     }
   };
 
@@ -295,7 +295,7 @@ const TipoCalendarioCadastro = () => {
       onSubmit={salvar}
     >
       {(form) => {
-        const semestreObrigatorio = modalidadesComSemestre.includes(
+        const semestreObrigatorio = modalidadesComSemestre.has(
           Number(form.values.modalidade),
         );
         const textoErro = (campo: keyof ValoresFormulario) => {
@@ -380,8 +380,7 @@ const TipoCalendarioCadastro = () => {
                   <Col xs={24} md={12} lg={10}>
                     <div className={textoErro("nome") ? "campo-invalido" : undefined}>
                       <label className="campo-label" htmlFor="nome">
-                        Nome do calendário
-                        <span className="campo-obrigatorio">*</span>
+                        Nome do calendário<span className="campo-obrigatorio">*</span>
                       </label>
                       <Input
                         id="nome"
@@ -396,10 +395,11 @@ const TipoCalendarioCadastro = () => {
                   </Col>
                   <Col xs={24} md={6} lg={5}>
                     <div className={textoErro("situacao") ? "campo-invalido" : undefined}>
-                      <label className="campo-label">
+                      <label className="campo-label" htmlFor="situacao-calendario">
                         Situação<span className="campo-obrigatorio">*</span>
                       </label>
                       <Radio.Group
+                        id="situacao-calendario"
                         value={form.values.situacao}
                         disabled={camposDesabilitados}
                         onChange={(evento) => alterar("situacao", evento.target.value)}
@@ -413,10 +413,11 @@ const TipoCalendarioCadastro = () => {
                   </Col>
                   <Col xs={24} md={8} lg={5}>
                     <div className={textoErro("periodo") ? "campo-invalido" : undefined}>
-                      <label className="campo-label">
+                      <label className="campo-label" htmlFor="periodo-calendario">
                         Período<span className="campo-obrigatorio">*</span>
                       </label>
                       <Radio.Group
+                        id="periodo-calendario"
                         value={form.values.periodo}
                         disabled={
                           camposDesabilitados ||
@@ -472,7 +473,7 @@ const TipoCalendarioCadastro = () => {
                         void form.setFieldTouched("modalidade", true, false);
                         if (
                           typeof valor === "string" &&
-                          modalidadesComSemestre.includes(Number(valor))
+                          modalidadesComSemestre.has(Number(valor))
                         ) {
                           void form.setFieldValue("periodo", 2);
                         }

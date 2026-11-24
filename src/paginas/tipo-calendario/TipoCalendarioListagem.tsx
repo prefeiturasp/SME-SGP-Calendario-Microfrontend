@@ -7,7 +7,6 @@ import BotaoExcluirPadrao from "../../componentes/ui/BotaoExcluirPadrao";
 import { Botao, BotaoVoltar } from "../../componentes/ui/Botao";
 import { Cabecalho } from "../../componentes/ui/Cabecalho";
 import { confirmar, sucesso } from "../../core/config/alertas";
-// import { exibirErrosApi } from "../../core/config/alertas";
 import { ROTAS, URL_HOME } from "../../core/constantes";
 import {
   obterTiposCalendarioMockados,
@@ -15,7 +14,6 @@ import {
   type TipoCalendarioMockado,
 } from "../../mocks/tiposCalendarioMockados";
 import { verificaSomenteConsulta } from "../../core/sessao";
-// import { calendarioService } from "../../services/calendarioService";
 import type { RootState } from "../../types/redux";
 
 const colunas: ColumnsType<TipoCalendarioMockado> = [
@@ -48,14 +46,12 @@ const TipoCalendarioListagem = () => {
   const onFiltrar = useCallback(() => {
     setIdTiposSelecionados([]);
     setCarregando(true);
-    // Reative a consulta à API quando a listagem deixar de usar dados mockados.
-    // const resposta = await calendarioService.listarTiposCalendario();
     setListaTiposCalendarioEscolar(obterTiposCalendarioMockados());
     setCarregando(false);
   }, []);
 
   useEffect(() => {
-    void onFiltrar();
+    onFiltrar();
   }, [onFiltrar]);
 
   useEffect(() => {
@@ -81,23 +77,6 @@ const TipoCalendarioListagem = () => {
     );
     if (!confirmado) return;
 
-    /*
-    try {
-      await calendarioService.excluirTiposCalendario(idTiposSelecionados);
-      sucesso(
-        `${
-          idTiposSelecionados.length > 1 ? "Tipos" : "Tipo"
-        } de calendário excluído com sucesso.`,
-      );
-      const idsExcluidos = new Set(idTiposSelecionados.map(Number));
-      setListaTiposCalendarioEscolar((lista) =>
-        lista.filter((tipo) => !idsExcluidos.has(Number(tipo.id))),
-      );
-      setIdTiposSelecionados([]);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
-    }
-    */
     removerTiposCalendarioMockados(idTiposSelecionados);
     sucesso(
       `${

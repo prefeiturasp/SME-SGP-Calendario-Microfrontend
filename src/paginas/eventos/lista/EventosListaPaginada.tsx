@@ -20,7 +20,9 @@ const colunas: ColumnsType<Record<string, unknown>> = [
       return (
         <>
           <div>{`${nome} ${aguardando ? "(Aguardando aprovação)" : ""}`.trim()}</div>
-          {linha.descricaoDreUe ? <div>{String(linha.descricaoDreUe)}</div> : null}
+          {typeof linha.descricaoDreUe === "string" && linha.descricaoDreUe ? (
+            <div>{linha.descricaoDreUe}</div>
+          ) : null}
         </>
       );
     },

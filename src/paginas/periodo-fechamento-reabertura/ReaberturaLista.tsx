@@ -48,8 +48,8 @@ const ReaberturaLista = () => {
       try {
         const resposta = await calendarioService.obterTiposCalendarioAutoComplete(descricao);
         setCalendarios(comoLista<TipoCalendario>(resposta.data));
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
         setCalendarios([]);
       } finally {
         setCarregandoCalendarios(false);
@@ -82,8 +82,8 @@ const ReaberturaLista = () => {
         }
         setDres(lista);
       })
-      .catch((falha) => {
-        exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        exibirErrosApi(error_, usuario.logado);
         setDres([]);
         setCodigoDre(undefined);
       })
@@ -124,8 +124,8 @@ const ReaberturaLista = () => {
         }
         setUes(lista);
       })
-      .catch((falha) => {
-        exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        exibirErrosApi(error_, usuario.logado);
         setUes([]);
         setCodigoUe(undefined);
       })
@@ -156,8 +156,8 @@ const ReaberturaLista = () => {
         setSelecionados([]);
         setRecarregar((valor) => valor + 1);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     }
   };
 

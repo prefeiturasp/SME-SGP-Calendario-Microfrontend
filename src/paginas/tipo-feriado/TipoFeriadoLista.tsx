@@ -72,11 +72,11 @@ const TipoFeriadoLista = () => {
       .then((dados) => {
         if (ativo) setResposta(dados);
       })
-      .catch((falha) => {
+      .catch((error_) => {
         if (!ativo) return;
         setResposta(paginaVazia);
         setFalhou(true);
-        exibirErrosApi(falha, usuario.logado);
+        exibirErrosApi(error_, usuario.logado);
       })
       .finally(() => {
         if (ativo) setCarregando(false);
@@ -224,7 +224,9 @@ const TipoFeriadoLista = () => {
           </div>
         </div>
         {!podeConsultar && (
-          <p role="status">Você não tem permissão para consultar tipos de feriado.</p>
+          <output style={{ display: "block" }}>
+            Você não tem permissão para consultar tipos de feriado.
+          </output>
         )}
         <div className="tipo-feriado-tabela">
           <Table<TipoFeriadoResumo>

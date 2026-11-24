@@ -121,8 +121,8 @@ const ReaberturaCadastro = () => {
       try {
         const resposta = await calendarioService.obterTiposCalendarioAutoComplete(descricao);
         setCalendarios(comoLista<TipoCalendario>(resposta.data));
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
         setCalendarios([]);
       } finally {
         setCarregandoCalendarios(false);
@@ -170,7 +170,7 @@ const ReaberturaCadastro = () => {
           bimestres: bimestresMarcados(dados.bimestres).map(String),
         });
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setProcessando(false);
       });
@@ -204,7 +204,7 @@ const ReaberturaCadastro = () => {
         }
         setDres(lista);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoDres(false);
       });
@@ -243,8 +243,8 @@ const ReaberturaCadastro = () => {
         }
         setUes(lista);
       })
-      .catch((falha) => {
-        exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        exibirErrosApi(error_, usuario.logado);
         setUes([]);
       })
       .finally(() => {
@@ -276,8 +276,8 @@ const ReaberturaCadastro = () => {
         sucesso(mensagemApi(retorno.data, "Suas informações foram salvas com sucesso."));
         navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setProcessando(false);
     }
@@ -341,8 +341,8 @@ const ReaberturaCadastro = () => {
         sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
         navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setProcessando(false);
     }

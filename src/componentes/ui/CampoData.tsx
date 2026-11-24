@@ -1,7 +1,7 @@
 import { DatePicker } from "antd";
 import type { FormikProps } from "formik";
 import dayjs, { type Dayjs } from "dayjs";
-import { paraDia, type ValorData } from "../../core/datas";
+import { paraDia } from "../../core/datas";
 
 type Formulario = FormikProps<Record<string, unknown>>;
 
@@ -26,7 +26,7 @@ export const CampoData = ({
   diasParaHabilitar?: string[] | null;
   dataDesabilitada?: (data: Dayjs) => boolean;
 }) => {
-  const valor = paraDia(form.values[name] as ValorData);
+  const valor = paraDia(form.values[name]);
   const mensagem = form.touched[name] ? (form.errors[name] as string | undefined) : undefined;
 
   return (
