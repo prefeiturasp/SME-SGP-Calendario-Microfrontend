@@ -147,7 +147,7 @@ describe("cadastro mockado de bimestres", () => {
     ).toBeTruthy();
     expect(botao("Alterar").disabled).toBe(true);
     expect(botao("Cancelar").disabled).toBe(true);
-  }, 15000);
+  });
 
   it("simula edição com sucesso e restaura a referência ao consultar novamente", async () => {
     renderizar();
@@ -162,7 +162,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(fundamental);
     await selecionar(infantil);
     expect(data("Fim do 1º Bimestre").value).toBe("30/04/2026");
-  }, 15000);
+  });
 
   it("apresenta o erro de sobreposição do mock e mantém os valores para correção", async () => {
     renderizar();
@@ -175,7 +175,7 @@ describe("cadastro mockado de bimestres", () => {
     expect(data("Início do 2º Bimestre").value).toBe("30/04/2026");
     expect(screen.queryByText(/informações foram editadas/)).toBeNull();
     expect(botao("Alterar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("exige as datas antes de chamar o mock de gravação", async () => {
     const salvar = vi.spyOn(periodoEscolarService, "salvar");
@@ -187,7 +187,7 @@ describe("cadastro mockado de bimestres", () => {
     );
     expect(screen.getAllByText("Data final obrigatória")).toHaveLength(4);
     expect(salvar).not.toHaveBeenCalled();
-  }, 15000);
+  });
 
   it("cadastra dois bimestres no calendário semestral sem persistir", async () => {
     renderizar();
@@ -206,7 +206,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(eja);
     expect(data("Início do 1º Bimestre").value).toBe("");
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("confirma o cancelamento e restaura as datas consultadas", async () => {
     renderizar();
@@ -221,7 +221,7 @@ describe("cadastro mockado de bimestres", () => {
       expect(data("Fim do 1º Bimestre").value).toBe("30/04/2026")
     );
     expect(botao("Cancelar").disabled).toBe(true);
-  }, 15000);
+  });
 
   it("permite consulta e restringe inclusão e alteração separadamente", async () => {
     renderizar({ podeConsultar: true, podeIncluir: true });
@@ -231,7 +231,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(fundamental);
     expect(data("Início do 1º Bimestre").disabled).toBe(false);
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("não consulta nem expõe dados sem permissão", async () => {
     const listar = vi.spyOn(periodoEscolarService, "listarCalendarios");
@@ -244,7 +244,7 @@ describe("cadastro mockado de bimestres", () => {
     expect(listar).not.toHaveBeenCalled();
     expect(consultar).not.toHaveBeenCalled();
     expect(screen.queryByRole("group")).toBeNull();
-  }, 15000);
+  });
 
   it("ignora uma consulta antiga ao trocar de calendário", async () => {
     let resolver!: (dados: PeriodoEscolarApi | null) => void;
@@ -276,7 +276,7 @@ describe("cadastro mockado de bimestres", () => {
     );
     expect(data("Início do 1º Bimestre").value).toBe("");
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("Voltar permite descartar alterações e retorna ao início", async () => {
     renderizar();
@@ -291,5 +291,5 @@ describe("cadastro mockado de bimestres", () => {
       })
     );
     expect(screen.getByLabelText("Rota atual").textContent).toBe("/");
-  }, 15000);
+  });
 });

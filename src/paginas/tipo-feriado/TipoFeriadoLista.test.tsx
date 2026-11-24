@@ -89,14 +89,14 @@ describe("listagem de tipos de feriado", () => {
     await user.click(screen.getByRole("button", { name: "Limpar tipo" }));
     await aguardarLista();
     expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(11);
-  }, 15000);
+  });
 
   it("preserva a seleção entre páginas e a limpa ao mudar o filtro", async () => {
     const user = interagir();
     renderizar();
     await aguardarLista();
     await user.click(checkbox("Selecionar Confraternização universal"));
-    await user.click(screen.getByTitle("2"));
+    fireEvent.click(screen.getByTitle("2"));
     await screen.findByText("Feriado de demonstração 11");
     expect(screen.queryByText("Confraternização universal")).toBeNull();
     expect(botao("Excluir").disabled).toBe(false);
@@ -126,7 +126,7 @@ describe("listagem de tipos de feriado", () => {
     await user.click(checkbox("Selecionar todos desta página"));
     expect(botao("Excluir").disabled).toBe(true);
     expect(screen.queryByText(/Ação demonstrativa/)).toBeNull();
-  }, 15000);
+  });
 
   it("mantém Novo, Excluir e edição demonstrativos, sem rede, navegação ou remoção", async () => {
     const user = interagir();
@@ -143,7 +143,7 @@ describe("listagem de tipos de feriado", () => {
     for (const metodo of ["getSgp", "postSgp", "putSgp", "deleteSgp"] as const) {
       expect(apiSgp[metodo]).not.toHaveBeenCalled();
     }
-  }, 15000);
+  });
 
   it("limita ações para um usuário de somente consulta", async () => {
     renderizar({ podeConsultar: true });
