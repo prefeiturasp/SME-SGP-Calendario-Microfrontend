@@ -1,31 +1,12 @@
+import type {
+  ListaReabertura,
+  ReaberturaDetalhe,
+} from "../core/fechamentoReabertura";
 import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 
+export type { ReaberturaDetalhe } from "../core/fechamentoReabertura";
+
 const urlPadrao = "v1/fechamentos/reaberturas";
-
-export type ReaberturaDetalhe = {
-  id: number;
-  tipoCalendarioId: number;
-  dreCodigo?: string;
-  ueCodigo?: string;
-  dataInicio: string;
-  dataFim: string;
-  descricao: string;
-  bimestres: boolean[];
-  aplicacao?: number;
-  aprovadoEm?: string;
-  aprovadoPor?: string;
-  criadoPor?: string;
-  criadoRf?: string;
-  criadoEm?: string;
-  alteradoPor?: string;
-  alteradoRf?: string;
-  alteradoEm?: string;
-};
-
-export type ListaReabertura = {
-  items: ReaberturaDetalhe[];
-  totalRegistros: number;
-};
 
 export const fechamentoReaberturaService = {
   listar: (
