@@ -1,6 +1,6 @@
 import { DatePicker } from "antd";
 import type { FormikProps } from "formik";
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import { paraDia, type ValorData } from "../../core/datas";
 
 type Formulario = FormikProps<Record<string, unknown>>;
@@ -53,6 +53,15 @@ export const CampoData = ({
         }}
         onChange={(data) => {
           form.setFieldValue(name, data || "");
+          form.setFieldTouched(name, true, false);
+          onChange?.();
+        }}
+        onKeyDown={(evento) => {
+          if (evento.key !== "Enter") return;
+          const texto = (evento.target as HTMLInputElement).value?.trim();
+          const digitada = texto ? dayjs(texto, "DD/MM/YYYY", true) : null;
+          if (!digitada?.isValid()) return;
+          form.setFieldValue(name, digitada);
           form.setFieldTouched(name, true, false);
           onChange?.();
         }}
