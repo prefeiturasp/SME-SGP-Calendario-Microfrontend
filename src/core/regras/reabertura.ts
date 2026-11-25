@@ -1,4 +1,9 @@
 import { OPCAO_TODOS, comoLista } from "../constantes";
+import { formatarDia, paraDia } from "../datas";
+import type {
+  CadastroReabertura,
+  ReaberturaDetalhe,
+} from "../fechamentoReabertura";
 
 export const onchangeMultiSelect = (
   valores: string[],
@@ -82,3 +87,35 @@ export const montarListaBimestres = (ejaOuCelp: boolean) => {
   lista.push({ valor: OPCAO_TODOS, descricao: "Todos" });
   return lista;
 };
+
+// Rede, DRE ou UE: só reaberturas do mesmo contexto podem conflitar.
+const contextoReabertura = (dreCodigo?: string, ueCodigo?: string) => {
+  if (ueCodigo) return `ue:${ueCodigo}`;
+  if (dreCodigo) return `dre:${dreCodigo}`;
+  return "rede";
+};
+
+// Mesma regra de FechamentoReabertura.VerificaFechamentosNoMesmoPeriodo
+// (SME-NovoSGP), com a sobreposição de datas completa.
+export const encontrarReaberturaSobreposta = (
+  nova: CadastroReabertura,
+  cadastradas: ReaberturaDetalhe[],
+) => {
+  const inicio = paraDia(nova.inicio);
+  const fim = paraDia(nova.fim);
+  if (!inicio || !fim) return undefined;
+  const contexto = contextoReabertura(nova.dreCodigo, nova.ueCodigo);
+
+  return cadastradas.find((item) => {
+    const ehOProprio = nova.id !== undefined && String(item.id) === String(nova.id);
+    if (ehOProprio || item.tipoCalendarioId !== nova.tipoCalendarioId) return false;
+    if (contextoReabertura(item.dreCodigo, item.ueCodigo) !== contexto) return false;
+    const inicioItem = paraDia(item.dataInicio);
+    const fimItem = paraDia(item.dataFim);
+    if (!inicioItem || !fimItem) return false;
+    return !inicio.isAfter(fimItem, "day") && !fim.isBefore(inicioItem, "day");
+  });
+};
+
+export const mensagemReaberturaSobreposta = (existente: ReaberturaDetalhe) =>
+  `Não é possível persistir pois já existe uma reabertura cadastrada que começa em ${formatarDia(existente.dataInicio)} e termina em ${formatarDia(existente.dataFim)}`;
