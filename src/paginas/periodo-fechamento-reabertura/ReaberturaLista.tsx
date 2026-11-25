@@ -14,10 +14,8 @@ import { SelectCampo } from "../../componentes/ui/SelectCampo";
 import { confirmar, exibirErrosApi, mensagemApi, sucesso } from "../../core/config/alertas";
 import { OPCAO_TODOS, ROTAS, comoLista, ehEjaOuCelp, type TipoCalendario } from "../../core/constantes";
 import { formatarDia } from "../../core/datas";
-import { mesclarAbrangencias, ordenarPorNome, type Abrangencia } from "../../core/regras/reabertura";
+import { ordenarPorNome, type Abrangencia } from "../../core/regras/reabertura";
 import { verificaSomenteConsulta } from "../../core/sessao";
-import { abrangenciaService } from "../../services/abrangenciaService";
-import { calendarioService } from "../../services/calendarioService";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
 import type { RootState } from "../../types/redux";
 
@@ -46,7 +44,7 @@ const ReaberturaLista = () => {
     async (descricao: string) => {
       setCarregandoCalendarios(true);
       try {
-        const resposta = await calendarioService.obterTiposCalendarioAutoComplete(descricao);
+        const resposta = await fechamentoReaberturaService.listarCalendarios(descricao);
         setCalendarios(comoLista<TipoCalendario>(resposta.data));
       } catch (error_) {
         exibirErrosApi(error_, usuario.logado);
@@ -70,8 +68,8 @@ const ReaberturaLista = () => {
     }
     let ativo = true;
     setCarregandoDres(true);
-    abrangenciaService
-      .buscarDres()
+    fechamentoReaberturaService
+      .listarDres()
       .then((resposta) => {
         if (!ativo) return;
         const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
@@ -108,15 +106,12 @@ const ReaberturaLista = () => {
     }
 
     let ativo = true;
-    const modalidade = calendarioService.converterModalidade(calendario.modalidade) || 0;
     setCarregandoUes(true);
-    Promise.all([
-      abrangenciaService.buscarUes(codigoDre, modalidade, false, calendario.anoLetivo),
-      abrangenciaService.buscarUes(codigoDre, modalidade, true, calendario.anoLetivo),
-    ])
-      .then(([atuais, historicas]) => {
+    fechamentoReaberturaService
+      .listarUes(codigoDre, calendario)
+      .then((resposta) => {
         if (!ativo) return;
-        const lista = mesclarAbrangencias(atuais.data, historicas.data).sort(ordenarPorNome("nome"));
+        const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
         if (lista.length === 1) setCodigoUe(lista[0].codigo);
         if (usuario.possuiPerfilSmeOuDre && lista.length > 1) {
           lista.unshift({ codigo: OPCAO_TODOS, nome: "Todas" });
@@ -140,9 +135,9 @@ const ReaberturaLista = () => {
   const excluir = async () => {
     if (!selecionados.length) return;
     const confirmou = await confirmar(
-      "Excluir Fechamento(s)",
+      "Excluir Reabertura(s)",
       "",
-      "Você tem certeza que deseja excluir este(s) registros(s)?",
+      "Você tem certeza que deseja excluir este(s) registro(s)?",
       "Excluir",
       "Cancelar",
     );
