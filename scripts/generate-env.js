@@ -28,6 +28,7 @@ const env = parseEnv(envContent);
 
 const envJsContent = `window.__ENV__ = {
   VITE_SGP_API: "${env.VITE_SGP_API || ""}",
+  VITE_CALENDARIO_API: "${env.VITE_CALENDARIO_API || ""}",
   VITE_CALENDARIO_VERSAO: "${env.VITE_CALENDARIO_VERSAO || ""}"
 };
 `;

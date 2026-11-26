@@ -47,7 +47,7 @@ export const serializarParams = (params: Record<string, unknown>) => {
 const apiSgp = axios.create();
 
 apiSgp.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  config.baseURL = getSgpApiUrl();
+  config.baseURL = config.baseURL ?? getSgpApiUrl();
   if (sessao.token) config.headers.Authorization = `Bearer ${sessao.token}`;
   config.headers.Accept = "application/json";
 
@@ -83,9 +83,20 @@ const comParams = (config?: AxiosRequestConfig) => ({
 export const getSgp = <T>(url: string, config?: AxiosRequestConfig) =>
   apiSgp.get<T>(url, comParams(config));
 
-export const postSgp = <T>(url: string, dados?: unknown) => apiSgp.post<T>(url, dados);
+export const postSgp = <T>(
+  url: string,
+  dados?: unknown,
+  config?: AxiosRequestConfig,
+) => apiSgp.post<T>(url, dados, config);
 
-export const putSgp = <T>(url: string, dados?: unknown) => apiSgp.put<T>(url, dados);
+export const putSgp = <T>(
+  url: string,
+  dados?: unknown,
+  config?: AxiosRequestConfig,
+) => apiSgp.put<T>(url, dados, config);
 
-export const deleteSgp = <T>(url: string, dados?: unknown) =>
-  apiSgp.delete<T>(url, { data: dados });
+export const deleteSgp = <T>(
+  url: string,
+  dados?: unknown,
+  config?: AxiosRequestConfig,
+) => apiSgp.delete<T>(url, { ...config, data: dados });
