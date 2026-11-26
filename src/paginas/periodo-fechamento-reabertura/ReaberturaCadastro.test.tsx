@@ -213,6 +213,28 @@ describe("cadastro de reabertura", () => {
     expect(campo(campoUe).disabled).toBe(true);
   });
 
+  it("mantém a DRE escolhida no perfil SME e carrega as UEs", async () => {
+    await abrirCadastroDaRede();
+    await selecionar(campoDre, dreNorte);
+
+    await waitFor(() => expect(campo(campoUe).disabled).toBe(false));
+    await selecionar(campoUe, ueNorte);
+    expect(selecionado(campoDre)).toBe(dreNorte);
+    expect(selecionado(campoUe)).toBe(ueNorte);
+    expect(document.querySelector(".ant-spin-spinning")).toBeNull();
+  });
+
+  it("encerra o carregamento das UEs ao voltar para todas as DREs", async () => {
+    vi.spyOn(fechamentoReaberturaService, "listarUes").mockReturnValue(new Promise(vi.fn()));
+    await abrirCadastroDaRede();
+    await selecionar(campoDre, dreNorte);
+    await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeTruthy());
+    await selecionar(campoDre, "Todas");
+
+    await waitFor(() => expect(selecionado(campoUe)).toBe("Todas"));
+    await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeNull());
+  });
+
   it("seleciona e bloqueia a DRE quando só existe uma", async () => {
     vi.spyOn(fechamentoReaberturaService, "listarDres").mockResolvedValue({
       data: [{ codigo: "100001", nome: dreNorte }],

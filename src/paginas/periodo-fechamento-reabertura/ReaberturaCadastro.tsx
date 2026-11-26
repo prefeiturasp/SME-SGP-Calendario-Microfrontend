@@ -174,8 +174,11 @@ const ReaberturaCadastro = () => {
     };
   }, [params.id, calendarios, usuario.logado]);
 
+  // A lista depende da DRE carregada, não da escolhida: a escolha não a recarrega.
+  const dreInicial = valores?.dreCodigo;
+
   useEffect(() => {
-    if (params.id && !dreCodigo) return;
+    if (params.id && !dreInicial) return;
     let ativo = true;
     setCarregandoDres(true);
     fechamentoReaberturaService
@@ -194,7 +197,7 @@ const ReaberturaCadastro = () => {
             setDreCodigo(OPCAO_TODOS);
             formRef.current?.setFieldValue("dreCodigo", OPCAO_TODOS);
           }
-        } else if (!novo && dreCodigo === OPCAO_TODOS) {
+        } else if (!novo && dreInicial === OPCAO_TODOS) {
           lista.unshift({ codigo: OPCAO_TODOS, nome: "Todas" });
         }
         setDres(lista);
@@ -206,7 +209,7 @@ const ReaberturaCadastro = () => {
     return () => {
       ativo = false;
     };
-  }, [params.id, dreCodigo, novo, usuario.possuiPerfilSme, usuario.logado]);
+  }, [params.id, dreInicial, novo, usuario.possuiPerfilSme, usuario.logado]);
 
   useEffect(() => {
     if (!dreCodigo) {
@@ -244,6 +247,7 @@ const ReaberturaCadastro = () => {
       });
     return () => {
       ativo = false;
+      setCarregandoUes(false);
     };
   }, [dreCodigo, calendario, usuario.logado]);
 
