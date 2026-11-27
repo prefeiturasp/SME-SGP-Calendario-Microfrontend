@@ -3,6 +3,7 @@ import { eventosMock } from "./eventos.mock";
 import { tiposCalendarioMock } from "./tiposCalendario.mock";
 import { tiposEventoMock } from "./tiposEvento.mock";
 import { uesPorDreMock } from "./ues.mock";
+import { validarExclusao } from "../cadastro/validacoes.mock";
 import type { Evento, Paginado } from "./tipos";
 
 let latenciaMs = 300; // dá tempo do Loader aparecer na gravação
@@ -15,6 +16,21 @@ const clonar = <T>(valor: T): T => structuredClone(valor);
 const esperar = <T>(valor: T) =>
   new Promise<{ data: T; status: 200 }>((resolver) => {
     setTimeout(() => resolver({ data: clonar(valor), status: 200 }), latenciaMs);
+  });
+
+/** Falha no formato que o axios entrega ao `catch` das telas. */
+export const rejeitarApi = (
+  falha: { status: number; mensagens: string[] },
+  atrasoMs: number,
+) =>
+  new Promise<never>((_, rejeitar) => {
+    setTimeout(
+      () =>
+        rejeitar({
+          response: { status: falha.status, data: { mensagens: falha.mensagens } },
+        }),
+      atrasoMs,
+    );
   });
 
 const normalizar = (texto = "") =>
@@ -52,6 +68,8 @@ export const restaurarEventos = () => {
 
 /** Acesso do cadastro ao mesmo "banco" em memória da listagem. */
 export const lerEventoEmMemoria = (id: number) => eventosEmMemoria.find((e) => e.id === id);
+
+export const listarEventosEmMemoria = () => eventosEmMemoria;
 
 export const proximoIdEvento = () => Math.max(0, ...eventosEmMemoria.map((e) => e.id)) + 1;
 
@@ -108,6 +126,8 @@ export const apiMock = {
     return esperar(resposta);
   },
   excluir: (ids: number[]) => {
+    const falha = validarExclusao(ids);
+    if (falha) return rejeitarApi(falha, latenciaMs);
     eventosEmMemoria = eventosEmMemoria.filter((e) => !ids.includes(e.id));
     return esperar(ids);
   },

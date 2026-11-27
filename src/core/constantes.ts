@@ -34,6 +34,7 @@ export const EventoTipoData = { Unico: 1, InicioFim: 2 } as const;
 
 export const TipoEventoId = {
   Feriado: 4,
+  LiberacaoExcepcional: 6,
   LiberacaoBoletim: 7,
   ReuniaoPedagogica: 16,
   ReuniaoAPM: 17,

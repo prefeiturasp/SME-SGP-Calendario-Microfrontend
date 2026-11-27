@@ -13,6 +13,7 @@ const { Sim, Nao, Opcional } = EventoLetivo;
 export const tiposEventoCadastroMock: TipoEventoCadastro[] = [
   { id: 1, descricao: "Conselho de classe", localOcorrencia: LocalOcorrencia.SMEUE, tipoData: InicioFim, letivo: Sim },
   { id: TipoEventoId.Feriado, descricao: "Feriado", localOcorrencia: LocalOcorrencia.TODOS, tipoData: Unico, letivo: Nao },
+  { id: TipoEventoId.LiberacaoExcepcional, descricao: "Liberação excepcional", localOcorrencia: LocalOcorrencia.UE, tipoData: Unico, letivo: Sim },
   { id: 8, descricao: "Início do ano letivo", localOcorrencia: LocalOcorrencia.SME, tipoData: Unico, letivo: Sim },
   { id: 11, descricao: "Recesso escolar", localOcorrencia: LocalOcorrencia.TODOS, tipoData: InicioFim, letivo: Nao },
   { id: TipoEventoId.LiberacaoBoletim, descricao: "Entrega de boletim", localOcorrencia: LocalOcorrencia.SMEUE, tipoData: Unico, letivo: Sim },
