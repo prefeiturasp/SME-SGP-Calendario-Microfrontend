@@ -11,7 +11,7 @@ import { tiposCalendarioMock } from "../lista/tiposCalendario.mock";
 import { tiposEventoMock } from "../lista/tiposEvento.mock";
 import { uesPorDreMock } from "../lista/ues.mock";
 import type { Evento } from "../lista/tipos";
-import { CENARIOS_EVENTO, recorrenciaDaSerie } from "./cenarios.mock";
+import { CENARIOS_EVENTO, ehDoCenario, recorrenciaDaSerie } from "./cenarios.mock";
 import { tiposEventoCadastroMock } from "./tiposEventoCadastro.mock";
 import { validarAlteracao, validarSalvar } from "./validacoes.mock";
 import type {
@@ -79,13 +79,14 @@ const paraDetalhe = (evento: Evento): EventoDetalhe => ({
   status: evento.status,
   podeAlterar:
     evento.status !== StatusEvento.AguardandoAprovacao && !ehSomenteLeitura(evento),
-  podeAlterarExcluirPorPerfilAbrangencia: !CENARIOS_EVENTO.semPermissaoPorPerfil.some(
-    (id) => id === evento.id,
+  podeAlterarExcluirPorPerfilAbrangencia: !ehDoCenario(
+    CENARIOS_EVENTO.semPermissaoPorPerfil,
+    evento.id,
   ),
   criadoPor: evento.criadoPor,
   criadoRF: evento.criadoRF,
   criadoEm: evento.criadoEm,
-  recorrenciaEventos: CENARIOS_EVENTO.serieDeRepeticao.some((id) => id === evento.id)
+  recorrenciaEventos: ehDoCenario(CENARIOS_EVENTO.serieDeRepeticao, evento.id)
     ? recorrenciaDaSerie
     : null,
   ...extrasEmMemoria.get(evento.id),

@@ -5,7 +5,7 @@ import {
 } from "../../../../core/constantes";
 import type { Evento } from "../lista/tipos";
 import { tiposCalendarioMock } from "../lista/tiposCalendario.mock";
-import { CENARIOS_EVENTO } from "./cenarios.mock";
+import { CENARIOS_EVENTO, ehDoCenario } from "./cenarios.mock";
 import { tiposEventoCadastroMock } from "./tiposEventoCadastro.mock";
 import type { PayloadEvento } from "./tipos";
 
@@ -56,10 +56,12 @@ const validarLiberacaoDeBoletim = (
   ctx: ContextoValidacao,
 ): FalhaApi | null => {
   const bimestres = (payload.bimestre ?? []).map(Number);
-  const jaCadastrados = outrosEventos(ctx, Number(payload.tipoCalendarioId), id)
-    .filter((e) => e.tipoEvento.descricao === "Entrega de boletim")
-    .flatMap((e) => ctx.bimestresDoEvento(e.id));
-  const repetidos = bimestres.filter((b) => jaCadastrados.includes(b));
+  const jaCadastrados = new Set(
+    outrosEventos(ctx, Number(payload.tipoCalendarioId), id)
+      .filter((e) => e.tipoEvento.descricao === "Entrega de boletim")
+      .flatMap((e) => ctx.bimestresDoEvento(e.id)),
+  );
+  const repetidos = bimestres.filter((b) => jaCadastrados.has(b));
   if (repetidos.length > 1)
     return falha(
       `Os bimestres ${repetidos.join(",")}  já estão cadastrados em outro evento para esse calendário`,
@@ -124,8 +126,6 @@ const validarDatas = (
     );
   return null;
 };
-
-const ehDoCenario = (lista: readonly number[], id: number) => lista.includes(id);
 
 /** Validações do cadastro e da alteração, com as mensagens do SGP. */
 export const validarSalvar = (

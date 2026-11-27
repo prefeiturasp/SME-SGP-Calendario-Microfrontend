@@ -18,19 +18,22 @@ const esperar = <T>(valor: T) =>
     setTimeout(() => resolver({ data: clonar(valor), status: 200 }), latenciaMs);
   });
 
-/** Falha no formato que o axios entrega ao `catch` das telas. */
-export const rejeitarApi = (
-  falha: { status: number; mensagens: string[] },
-  atrasoMs: number,
-) =>
+type FalhaMock = { status: number; mensagens: string[] };
+
+/** Erro com a `response` no formato que o axios entrega ao `catch` das telas. */
+export class ErroApiMock extends Error {
+  readonly response: { status: number; data: { mensagens: string[] } };
+
+  constructor(falha: FalhaMock) {
+    super(falha.mensagens.join(" "));
+    this.name = "ErroApiMock";
+    this.response = { status: falha.status, data: { mensagens: falha.mensagens } };
+  }
+}
+
+export const rejeitarApi = (falha: FalhaMock, atrasoMs: number) =>
   new Promise<never>((_, rejeitar) => {
-    setTimeout(
-      () =>
-        rejeitar({
-          response: { status: falha.status, data: { mensagens: falha.mensagens } },
-        }),
-      atrasoMs,
-    );
+    setTimeout(() => rejeitar(new ErroApiMock(falha)), atrasoMs);
   });
 
 const normalizar = (texto = "") =>
