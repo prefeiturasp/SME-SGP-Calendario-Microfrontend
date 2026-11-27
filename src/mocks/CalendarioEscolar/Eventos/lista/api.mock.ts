@@ -3,6 +3,7 @@ import { eventosMock } from "./eventos.mock";
 import { tiposCalendarioMock } from "./tiposCalendario.mock";
 import { tiposEventoMock } from "./tiposEvento.mock";
 import { uesPorDreMock } from "./ues.mock";
+import { validarExclusao } from "../cadastro/validacoes.mock";
 import type { Evento, Paginado } from "./tipos";
 
 let latenciaMs = 300; // dá tempo do Loader aparecer na gravação
@@ -15,6 +16,23 @@ const clonar = <T>(valor: T): T => structuredClone(valor);
 const esperar = <T>(valor: T) =>
   new Promise<{ data: T; status: 200 }>((resolver) => {
     setTimeout(() => resolver({ data: clonar(valor), status: 200 }), latenciaMs);
+  });
+
+type FalhaMock = { status: number; mensagens: string[] };
+
+export class ErroApiMock extends Error {
+  readonly response: { status: number; data: { mensagens: string[] } };
+
+  constructor(falha: FalhaMock) {
+    super(falha.mensagens.join(" "));
+    this.name = "ErroApiMock";
+    this.response = { status: falha.status, data: { mensagens: falha.mensagens } };
+  }
+}
+
+export const rejeitarApi = (falha: FalhaMock, atrasoMs: number) =>
+  new Promise<never>((_, rejeitar) => {
+    setTimeout(() => rejeitar(new ErroApiMock(falha)), atrasoMs);
   });
 
 const normalizar = (texto = "") =>
@@ -53,6 +71,8 @@ export const restaurarEventos = () => {
 /** Acesso do cadastro ao mesmo "banco" em memória da listagem. */
 export const lerEventoEmMemoria = (id: number) => eventosEmMemoria.find((e) => e.id === id);
 
+export const listarEventosEmMemoria = () => eventosEmMemoria;
+
 export const proximoIdEvento = () => Math.max(0, ...eventosEmMemoria.map((e) => e.id)) + 1;
 
 export const gravarEventoEmMemoria = (evento: Evento) => {
@@ -78,7 +98,6 @@ const filtrarEventos =(f: FiltroEventos) => {
     .filter((e) => !f.tipoEventoId || e.tipoEvento.id === Number(f.tipoEventoId))
     .filter((e) => !f.nomeEvento || normalizar(e.nome).includes(normalizar(f.nomeEvento)))
     .filter((e) => {
-      // período: o intervalo do evento precisa sobrepor [inicio, fim]
       if (fim && new Date(e.dataInicio) > fim) return false;
       if (inicio && new Date(e.dataFim) < inicio) return false;
       return true;
@@ -108,6 +127,8 @@ export const apiMock = {
     return esperar(resposta);
   },
   excluir: (ids: number[]) => {
+    const falha = validarExclusao(ids);
+    if (falha) return rejeitarApi(falha, latenciaMs);
     eventosEmMemoria = eventosEmMemoria.filter((e) => !ids.includes(e.id));
     return esperar(ids);
   },
