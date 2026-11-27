@@ -27,9 +27,14 @@ export const getSgpApiUrl = (): string =>
     import.meta.env.VITE_SGP_API,
   );
 
-export const getCalendarioApiUrl = (): string =>
-  urlConfigurada(
+export const getCalendarioApiUrl = (): string => {
+  const urlConfiguradaCalendario = urlConfigurada(
     urlApiCalendarioInformadaPeloHost,
     globalThis.__ENV__?.VITE_CALENDARIO_API,
     import.meta.env.VITE_CALENDARIO_API,
-  ) || getSgpApiUrl();
+  );
+  if (urlConfiguradaCalendario) return urlConfiguradaCalendario;
+
+  const urlSgp = getSgpApiUrl();
+  return urlSgp ? `${urlSgp}/v1` : "";
+};

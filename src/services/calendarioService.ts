@@ -80,8 +80,8 @@ const normalizarTexto = (texto: string) =>
   texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 
 export const modalidadeExigeSemestre = (descricao?: string) => {
-  const normalizada = normalizarTexto(descricao || "");
-  return normalizada.includes("EJA") || normalizada.includes("CELP");
+  const normalizada = normalizarTexto(descricao || "").trim();
+  return normalizada === "EJA" || normalizada === "CELP";
 };
 
 const modalidadeLegada = (descricao: string) => {
@@ -127,7 +127,7 @@ const mapearTipoCalendario = (
 
 const obterPaginaModalidades = (paginaAtual: number, tamanhoPagina: number) =>
   getSgp<PaginaApi<{ codigo_uuid: string; descricao: string }>>(
-    "/v1/calendarios/modalidades",
+    "/calendarios/modalidades",
     {
       ...configApiCalendario(),
       params: {
@@ -139,7 +139,7 @@ const obterPaginaModalidades = (paginaAtual: number, tamanhoPagina: number) =>
 
 const obterTodasModalidades = async () => {
   const modalidades: ModalidadeCalendario[] = [];
-  const tamanhoPagina = 100;
+  const tamanhoPagina = 10;
   let paginaAtual = 1;
   let totalItens = 0;
 
@@ -163,7 +163,7 @@ const obterPaginaTiposCalendario = (
   paginaAtual: number,
   tamanhoPagina: number,
 ) =>
-  getSgp<PaginaApi<TipoCalendarioApi>>("/v1/calendarios/tipos", {
+  getSgp<PaginaApi<TipoCalendarioApi>>("/calendarios/tipos", {
     ...configApiCalendario(),
     params: {
       pagina_atual: paginaAtual,
@@ -224,7 +224,7 @@ export const calendarioService = {
   obterTipoCalendario: async (id: number | string) => {
     const [resposta, modalidades] = await Promise.all([
       getSgp<TipoCalendarioApi>(
-        `/v1/calendarios/tipos/${id}`,
+        `/calendarios/tipos/${id}`,
         configApiCalendario(),
       ),
       obterTodasModalidades(),
@@ -234,34 +234,23 @@ export const calendarioService = {
   salvarTipoCalendario: (dados: CadastroTipoCalendario) => {
     if (dados.id) {
       return putSgp(
-        `/v1/calendarios/tipos/${dados.id}`,
+        `/calendarios/tipos/${dados.id}`,
         montarPayload(dados),
         configApiCalendario(),
       );
     }
     return postSgp(
-      "/v1/calendarios/tipos",
+      "/calendarios/tipos",
       montarPayload(dados),
       configApiCalendario(),
     );
   },
-  excluirTiposCalendario: async (ids: Array<string | number>) => {
-    const resultados = await Promise.allSettled(
-      ids.map((id) =>
-        deleteSgp(
-          `/v1/calendarios/tipos/${id}`,
-          undefined,
-          configApiCalendario(),
-        ),
-      ),
-    );
-    const falha = resultados.find(
-      (resultado): resultado is PromiseRejectedResult =>
-        resultado.status === "rejected",
-    );
-    if (falha) throw falha.reason;
-    return resultados;
-  },
+  excluirTiposCalendario: (ids: Array<string | number>) =>
+    deleteSgp(
+      "/calendarios/tipos/excluir",
+      { codigos_uuid: ids.map(String) },
+      configApiCalendario(),
+    ),
   obterTiposCalendarioAutoComplete: async (descricao = "") => {
     const [itens, modalidades] = await Promise.all([
       obterTodosTiposCalendario(),

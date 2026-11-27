@@ -23,7 +23,7 @@ const remover = vi.mocked(deleteSgp);
 describe("serviços HTTP do calendário", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    definirUrlApiCalendario("https://calendar-api.test/api/");
+    definirUrlApiCalendario("https://calendar-api.test/api/v1/");
   });
 
   it("consulta tipos/modalidades e envia os contratos da API nova", async () => {
@@ -57,23 +57,23 @@ describe("serviços HTTP do calendário", () => {
       situacao: true,
       semestre: 1,
     });
-    await calendarioService.excluirTiposCalendario(["uuid-4"]);
+    await calendarioService.excluirTiposCalendario(["uuid-4", "uuid-5"]);
     abrangenciaService.buscarTodosAnosLetivos();
 
     expect(get).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos",
+      "/calendarios/tipos",
       expect.objectContaining({ params: { pagina_atual: 2, tamanho_pagina: 20 } }),
     );
     expect(get).toHaveBeenCalledWith(
-      "/v1/calendarios/modalidades",
-      expect.objectContaining({ params: { pagina_atual: 1, tamanho_pagina: 100 } }),
+      "/calendarios/modalidades",
+      expect.objectContaining({ params: { pagina_atual: 1, tamanho_pagina: 10 } }),
     );
     expect(get).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos/uuid-4",
-      expect.objectContaining({ baseURL: "https://calendar-api.test/api" }),
+      "/calendarios/tipos/uuid-4",
+      expect.objectContaining({ baseURL: "https://calendar-api.test/api/v1" }),
     );
     expect(put).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos/uuid-4",
+      "/calendarios/tipos/uuid-4",
       {
         codigo_uuid: "uuid-4",
         ano_letivo: 2026,
@@ -83,10 +83,10 @@ describe("serviços HTTP do calendário", () => {
         situacao: true,
         semestre: null,
       },
-      expect.objectContaining({ baseURL: "https://calendar-api.test/api" }),
+      expect.objectContaining({ baseURL: "https://calendar-api.test/api/v1" }),
     );
     expect(post).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos",
+      "/calendarios/tipos",
       {
         ano_letivo: 2026,
         nome: "Calendário novo",
@@ -95,15 +95,15 @@ describe("serviços HTTP do calendário", () => {
         situacao: true,
         semestre: 1,
       },
-      expect.objectContaining({ baseURL: "https://calendar-api.test/api" }),
+      expect.objectContaining({ baseURL: "https://calendar-api.test/api/v1" }),
     );
     expect(remover).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos/uuid-4",
-      undefined,
-      expect.objectContaining({ baseURL: "https://calendar-api.test/api" }),
+      "/calendarios/tipos/excluir",
+      { codigos_uuid: ["uuid-4", "uuid-5"] },
+      expect.objectContaining({ baseURL: "https://calendar-api.test/api/v1" }),
     );
     expect(get).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos",
+      "/calendarios/tipos",
       expect.objectContaining({ params: { pagina_atual: 1, tamanho_pagina: 100 } }),
     );
     expect(get).toHaveBeenCalledWith("/v1/abrangencias/false/anos-letivos-todos");
@@ -127,7 +127,7 @@ describe("serviços HTTP do calendário", () => {
     await calendarioService.obterTiposCalendarioAutoComplete();
 
     expect(get).toHaveBeenCalledWith(
-      "/v1/calendarios/tipos",
+      "/calendarios/tipos",
       expect.objectContaining({ params: { pagina_atual: 1, tamanho_pagina: 100 } }),
     );
   });
@@ -160,7 +160,7 @@ describe("serviços HTTP do calendário", () => {
           itens: [{ codigo_uuid: "uuid-eja", descricao: "Educação EJA" }],
           total_itens: 1,
           pagina_atual: 1,
-          tamanho_pagina: 100,
+          tamanho_pagina: 10,
         },
       } as never);
 
@@ -185,6 +185,10 @@ describe("serviços HTTP do calendário", () => {
     });
     expect(calendarioService.modalidadeExigeSemestre("EJA")).toBe(true);
     expect(calendarioService.modalidadeExigeSemestre("CELP")).toBe(true);
+    expect(calendarioService.modalidadeExigeSemestre(" eja ")).toBe(true);
+    expect(calendarioService.modalidadeExigeSemestre("Educação EJA")).toBe(
+      false,
+    );
     expect(calendarioService.modalidadeExigeSemestre("Fundamental/Médio")).toBe(
       false,
     );

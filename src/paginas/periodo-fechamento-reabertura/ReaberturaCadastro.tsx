@@ -103,8 +103,11 @@ const ReaberturaCadastro = () => {
     ? somenteConsulta || !permissoes?.podeIncluir
     : somenteConsulta || !permissoes?.podeAlterar;
   const listaBimestres = useMemo(
-    () => (calendario?.modalidade ? montarListaBimestres(ehEjaOuCelp(calendario.modalidade)) : []),
-    [calendario?.modalidade],
+    () =>
+      calendario?.modalidadeLegada
+        ? montarListaBimestres(ehEjaOuCelp(calendario.modalidadeLegada))
+        : [],
+    [calendario?.modalidadeLegada],
   );
 
   useEffect(() => {
@@ -228,7 +231,9 @@ const ReaberturaCadastro = () => {
       return;
     }
     let ativo = true;
-    const modalidade = calendarioService.converterModalidade(calendario.modalidade);
+    const modalidade = calendarioService.converterModalidade(
+      calendario.modalidadeLegada,
+    );
     setCarregandoUes(true);
     Promise.all([
       abrangenciaService.buscarUes(dreCodigo, modalidade, false, calendario.anoLetivo),

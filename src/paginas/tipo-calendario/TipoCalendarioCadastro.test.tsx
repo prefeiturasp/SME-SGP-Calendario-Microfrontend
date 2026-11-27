@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   buscarTodosAnosLetivos: vi.fn(),
   listarModalidades: vi.fn(),
   modalidadeExigeSemestre: vi.fn((descricao?: string) =>
-    ["EJA", "CELP"].some((item) => descricao?.includes(item)),
+    ["EJA", "CELP"].includes(descricao?.trim().toUpperCase() || ""),
   ),
   obterTipoCalendario: vi.fn(),
   salvarTipoCalendario: vi.fn(),

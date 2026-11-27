@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
-import { definirUrlApiSgp } from "../../config";
+import { definirUrlApiCalendario, definirUrlApiSgp } from "../../config";
 import { AntdAppProvider } from "../../core/config/antd-app-provider";
 import { caminhoEfetivo } from "../../core/endereco";
 import { resolverTela } from "../../core/rotas";
@@ -23,9 +23,10 @@ import "../../estilos.css";
 
 export type CalendarioProps = {
   apiUrl?: string;
+  calendarioApiUrl?: string;
 };
 
-const Calendario = ({ apiUrl }: CalendarioProps) => {
+const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
   const dispatch = useDispatch();
   const usuario = useSelector((state: RootState) => state.usuario);
   const location = useLocation();
@@ -38,6 +39,7 @@ const Calendario = ({ apiUrl }: CalendarioProps) => {
   }, []);
 
   if (apiUrl) definirUrlApiSgp(apiUrl);
+  if (calendarioApiUrl) definirUrlApiCalendario(calendarioApiUrl);
   definirSessaoApi({
     token: usuario?.token,
     logado: usuario?.logado,

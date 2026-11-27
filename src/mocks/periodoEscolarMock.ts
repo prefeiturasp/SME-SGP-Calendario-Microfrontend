@@ -7,7 +7,12 @@ import type {
 import type { PeriodoEscolarApi } from "../core/regras/periodoEscolar";
 
 // Cenários independentes das telas de tipos de calendário. Nenhuma operação persiste dados.
-const calendarios: TipoCalendario[] = [
+type TipoCalendarioMock = Omit<TipoCalendario, "id" | "modalidade"> & {
+  id: number;
+  modalidade?: number;
+};
+
+const calendarios: TipoCalendarioMock[] = [
   {
     id: 1,
     descricao: "2026 - INF - CALENDÁRIO DE ATIVIDADES 2026 - ED. INFANTIL",

@@ -2,12 +2,17 @@ import { render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getCalendarioApiUrl } from "../../config";
 import { createMockStore } from "../../mocks/mockStore";
 import Calendario from "./calendario";
 
 vi.mock("../../services/calendarioService", () => ({
   calendarioService: {
-    listarTiposCalendario: vi.fn().mockResolvedValue({ data: [] }),
+    listarTiposCalendario: vi.fn().mockResolvedValue({
+      data: { itens: [], totalItens: 0, paginaAtual: 1, tamanhoPagina: 10 },
+    }),
+    listarModalidades: vi.fn().mockResolvedValue({ data: [] }),
+    modalidadeExigeSemestre: vi.fn().mockReturnValue(false),
     excluirTiposCalendario: vi.fn().mockResolvedValue({}),
     obterTipoCalendario: vi.fn().mockResolvedValue({
       data: {
@@ -48,7 +53,10 @@ const renderizar = (rota: string) =>
   render(
     <Provider store={createMockStore()}>
       <MemoryRouter initialEntries={[rota]}>
-        <Calendario apiUrl="http://localhost:5000/api" />
+        <Calendario
+          apiUrl="http://localhost:5000/api"
+          calendarioApiUrl="https://calendario.test/api/v1/"
+        />
       </MemoryRouter>
     </Provider>,
   );
@@ -102,5 +110,10 @@ describe("Calendario", () => {
     window.history.replaceState(null, "", "/calendario-escolar/tipo-feriado");
     renderizar("/calendario-escolar/periodos-escolares");
     expect(await screen.findByRole("heading", { name: "Lista de tipo de feriado" })).toBeTruthy();
+  });
+
+  it("usa a URL da API de calendário informada pelo host", () => {
+    renderizar("/calendario-escolar/tipo-feriado");
+    expect(getCalendarioApiUrl()).toBe("https://calendario.test/api/v1");
   });
 });
