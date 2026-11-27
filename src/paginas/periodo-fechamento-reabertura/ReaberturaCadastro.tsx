@@ -15,10 +15,10 @@ import { SelectCampo } from "../../componentes/ui/SelectCampo";
 import { confirmar, exibirErrosApi, mensagemApi, sucesso } from "../../core/config/alertas";
 import { OPCAO_TODOS, ROTAS, comoLista, ehEjaOuCelp, type TipoCalendario } from "../../core/constantes";
 import { formatarUtc, paraDataApi, paraDia, type ValorData } from "../../core/datas";
+import type { ReaberturaDetalhe } from "../../core/fechamentoReabertura";
 import {
   bimestresMarcados,
   bimestresParaSalvar,
-  mesclarAbrangencias,
   montarListaBimestres,
   onchangeMultiSelect,
   ordenarPorNome,
@@ -26,12 +26,7 @@ import {
 } from "../../core/regras/reabertura";
 import { definirBreadcrumbManual, verificaSomenteConsulta } from "../../core/sessao";
 import { esquemaDataObrigatoria } from "../../core/validacao/esquemaDatas";
-import { abrangenciaService } from "../../services/abrangenciaService";
-import { calendarioService } from "../../services/calendarioService";
-import {
-  fechamentoReaberturaService,
-  type ReaberturaDetalhe,
-} from "../../services/fechamentoReaberturaService";
+import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
 import type { RootState } from "../../types/redux";
 
 type Valores = {
@@ -122,10 +117,10 @@ const ReaberturaCadastro = () => {
     async (descricao = "") => {
       setCarregandoCalendarios(true);
       try {
-        const resposta = await calendarioService.obterTiposCalendarioAutoComplete(descricao);
+        const resposta = await fechamentoReaberturaService.listarCalendarios(descricao);
         setCalendarios(comoLista<TipoCalendario>(resposta.data));
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
         setCalendarios([]);
       } finally {
         setCarregandoCalendarios(false);
@@ -173,7 +168,7 @@ const ReaberturaCadastro = () => {
           bimestres: bimestresMarcados(dados.bimestres).map(String),
         });
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setProcessando(false);
       });
@@ -182,12 +177,14 @@ const ReaberturaCadastro = () => {
     };
   }, [params.id, calendarios, usuario.logado]);
 
+  const dreInicial = valores?.dreCodigo;
+
   useEffect(() => {
-    if (params.id && !dreCodigo) return;
+    if (params.id && !dreInicial) return;
     let ativo = true;
     setCarregandoDres(true);
-    abrangenciaService
-      .buscarDres()
+    fechamentoReaberturaService
+      .listarDres()
       .then((resposta) => {
         if (!ativo) return;
         const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
@@ -202,19 +199,19 @@ const ReaberturaCadastro = () => {
             setDreCodigo(OPCAO_TODOS);
             formRef.current?.setFieldValue("dreCodigo", OPCAO_TODOS);
           }
-        } else if (!novo && dreCodigo === OPCAO_TODOS) {
+        } else if (!novo && dreInicial === OPCAO_TODOS) {
           lista.unshift({ codigo: OPCAO_TODOS, nome: "Todas" });
         }
         setDres(lista);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoDres(false);
       });
     return () => {
       ativo = false;
     };
-  }, [params.id, dreCodigo, novo, usuario.possuiPerfilSme, usuario.logado]);
+  }, [params.id, dreInicial, novo, usuario.possuiPerfilSme, usuario.logado]);
 
   useEffect(() => {
     if (!dreCodigo) {
@@ -235,21 +232,19 @@ const ReaberturaCadastro = () => {
       calendario.modalidadeLegada,
     );
     setCarregandoUes(true);
-    Promise.all([
-      abrangenciaService.buscarUes(dreCodigo, modalidade, false, calendario.anoLetivo),
-      abrangenciaService.buscarUes(dreCodigo, modalidade, true, calendario.anoLetivo),
-    ])
-      .then(([atuais, historicas]) => {
+    fechamentoReaberturaService
+      .listarUes(dreCodigo, calendario)
+      .then((resposta) => {
         if (!ativo) return;
-        const lista = mesclarAbrangencias(atuais.data, historicas.data).sort(ordenarPorNome("nome"));
+        const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
         if (lista.length === 1) {
           const codigo = lista[0].codigo || "";
           formRef.current?.setFieldValue("ueCodigo", codigo);
         }
         setUes(lista);
       })
-      .catch((falha) => {
-        exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        exibirErrosApi(error_, usuario.logado);
         setUes([]);
       })
       .finally(() => {
@@ -257,6 +252,7 @@ const ReaberturaCadastro = () => {
       });
     return () => {
       ativo = false;
+      setCarregandoUes(false);
     };
   }, [dreCodigo, calendario, usuario.logado]);
 
@@ -281,8 +277,8 @@ const ReaberturaCadastro = () => {
         sucesso(mensagemApi(retorno.data, "Suas informações foram salvas com sucesso."));
         navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setProcessando(false);
     }
@@ -332,9 +328,9 @@ const ReaberturaCadastro = () => {
   const excluir = async () => {
     if (novo || !params.id) return;
     const confirmou = await confirmar(
-      "Excluir Fechamento",
+      "Excluir Reabertura",
       "",
-      "Deseja realmente excluir este fechamento?",
+      "Deseja realmente excluir esta reabertura?",
       "Excluir",
       "Cancelar",
     );
@@ -346,8 +342,8 @@ const ReaberturaCadastro = () => {
         sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
         navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setProcessando(false);
     }

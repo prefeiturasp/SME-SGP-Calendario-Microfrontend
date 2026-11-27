@@ -22,4 +22,9 @@ Object.defineProperty(window, "matchMedia", {
 
 afterEach(() => {
   cleanup();
+  document
+    .querySelectorAll(
+      ".ant-select-dropdown, .ant-picker-dropdown, .ant-modal-root, .ant-notification"
+    )
+    .forEach((elemento) => elemento.remove());
 });

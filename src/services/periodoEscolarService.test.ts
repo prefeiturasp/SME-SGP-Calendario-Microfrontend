@@ -34,6 +34,7 @@ const cadastro = (): CadastroPeriodosEscolares => ({
 });
 
 const mensagem = (texto: string) => ({
+  message: texto,
   response: { data: { mensagens: [texto] } },
 });
 
@@ -97,7 +98,7 @@ describe("fonte mockada de períodos escolares", () => {
     async (inicio) => {
       const dados = cadastro();
       dados.periodos[1].periodoInicio = inicio;
-      await expect(fonte.salvar(dados)).rejects.toEqual(
+      await expect(fonte.salvar(dados)).rejects.toMatchObject(
         mensagem("As datas do 1º e do 2º bimestres se sobrepõem.")
       );
       expect(await fonte.obterPorTipoCalendario(2)).toBeNull();
@@ -107,7 +108,7 @@ describe("fonte mockada de períodos escolares", () => {
   it("detecta sobreposição de bimestres não consecutivos", async () => {
     const dados = cadastro();
     dados.periodos[2].periodoInicio = "2026-02-10";
-    await expect(fonte.salvar(dados)).rejects.toEqual(
+    await expect(fonte.salvar(dados)).rejects.toMatchObject(
       mensagem("As datas do 1º e do 3º bimestres se sobrepõem.")
     );
   });
@@ -125,27 +126,27 @@ describe("fonte mockada de períodos escolares", () => {
   it("valida obrigatoriedade, fim anterior ao início, ano, quantidade e numeração", async () => {
     const dados = cadastro();
     dados.periodos[0].periodoInicio = "";
-    await expect(fonte.salvar(dados)).rejects.toEqual(
+    await expect(fonte.salvar(dados)).rejects.toMatchObject(
       mensagem("1º Bimestre: informe as datas de início e fim.")
     );
     dados.periodos[0].periodoInicio = "2026-05-01";
-    await expect(fonte.salvar(dados)).rejects.toEqual(
+    await expect(fonte.salvar(dados)).rejects.toMatchObject(
       mensagem(
         "1º Bimestre: a data de início não pode ser posterior à data de fim."
       )
     );
     dados.periodos[0].periodoInicio = "2025-02-04";
-    await expect(fonte.salvar(dados)).rejects.toEqual(
+    await expect(fonte.salvar(dados)).rejects.toMatchObject(
       mensagem(
         "1º Bimestre: as datas devem pertencer ao ano do calendário (2026)."
       )
     );
-    await expect(fonte.salvar({ ...cadastro(), periodos: [] })).rejects.toEqual(
+    await expect(fonte.salvar({ ...cadastro(), periodos: [] })).rejects.toMatchObject(
       mensagem("Informe os 4 bimestres do calendário.")
     );
     const duplicados = cadastro();
     duplicados.periodos[3].bimestre = 1;
-    await expect(fonte.salvar(duplicados)).rejects.toEqual(
+    await expect(fonte.salvar(duplicados)).rejects.toMatchObject(
       mensagem("Informe os 4 bimestres do calendário.")
     );
   });
@@ -163,17 +164,17 @@ describe("fonte mockada de períodos escolares", () => {
   });
 
   it("rejeita calendário desconhecido e bimestres fora de ordem cronológica", async () => {
-    await expect(fonte.obterPorTipoCalendario(999)).rejects.toEqual(
+    await expect(fonte.obterPorTipoCalendario(999)).rejects.toMatchObject(
       mensagem("Selecione um calendário válido.")
     );
     await expect(
       fonte.salvar({ ...cadastro(), tipoCalendario: 999 })
-    ).rejects.toEqual(mensagem("Selecione um calendário válido."));
+    ).rejects.toMatchObject(mensagem("Selecione um calendário válido."));
     const dados = cadastro();
     const primeiro = dados.periodos[0];
     dados.periodos[0] = { ...dados.periodos[1], bimestre: 1 };
     dados.periodos[1] = { ...primeiro, bimestre: 2 };
-    await expect(fonte.salvar(dados)).rejects.toEqual(
+    await expect(fonte.salvar(dados)).rejects.toMatchObject(
       mensagem("Os bimestres devem seguir a ordem cronológica do calendário.")
     );
   });

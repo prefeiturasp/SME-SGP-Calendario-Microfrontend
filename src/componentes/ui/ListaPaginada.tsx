@@ -64,8 +64,8 @@ export const ListaPaginada = ({
         setLinhas(items);
         setTotal(resposta.data?.totalRegistros || 0);
       })
-      .catch((falha) => {
-        if (ativo) exibirErrosApi(falha);
+      .catch((error_) => {
+        if (ativo) exibirErrosApi(error_);
       })
       .finally(() => {
         if (ativo) setCarregando(false);
@@ -112,7 +112,7 @@ export const ListaPaginada = ({
         pageSizeOptions: ["10", "20", "50", "100"],
         locale: { items_per_page: "" },
         onChange: (novaPagina, novoTamanho) => {
-          setPagina(novoTamanho !== tamanho ? 1 : novaPagina);
+          setPagina(novoTamanho === tamanho ? novaPagina : 1);
           setTamanho(novoTamanho);
         },
       }}

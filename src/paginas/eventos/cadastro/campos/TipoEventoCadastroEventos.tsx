@@ -15,14 +15,10 @@ export const filtrarTiposPorAbrangencia = (
 ) => {
   const dreTodas = dreId === OPCAO_TODOS;
   const ueTodas = ueId === OPCAO_TODOS;
-  const locais: number[] =
-    dreTodas && ueTodas
-      ? [SME, SMEUE, TODOS]
-      : !dreTodas && !ueTodas
-        ? [UE, SMEUE, TODOS]
-        : !dreTodas && ueTodas
-          ? [DRE, TODOS]
-          : [];
+  let locais: number[] = [];
+  if (dreTodas && ueTodas) locais = [SME, SMEUE, TODOS];
+  else if (!dreTodas && !ueTodas) locais = [UE, SMEUE, TODOS];
+  else if (!dreTodas && ueTodas) locais = [DRE, TODOS];
   return origem.filter((tipo) => locais.includes(tipo.localOcorrencia));
 };
 

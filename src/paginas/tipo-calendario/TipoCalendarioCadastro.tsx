@@ -407,8 +407,7 @@ const TipoCalendarioCadastro = () => {
                   <Col xs={24} md={12} lg={10}>
                     <div className={textoErro("nome") ? "campo-invalido" : undefined}>
                       <label className="campo-label" htmlFor="nome">
-                        Nome do calendário
-                        <span className="campo-obrigatorio">*</span>
+                        Nome do calendário<span className="campo-obrigatorio">*</span>
                       </label>
                       <Input
                         id="nome"
@@ -423,10 +422,11 @@ const TipoCalendarioCadastro = () => {
                   </Col>
                   <Col xs={24} md={6} lg={5}>
                     <div className={textoErro("situacao") ? "campo-invalido" : undefined}>
-                      <label className="campo-label">
+                      <label className="campo-label" htmlFor="situacao-calendario">
                         Situação<span className="campo-obrigatorio">*</span>
                       </label>
                       <Radio.Group
+                        id="situacao-calendario"
                         value={form.values.situacao}
                         disabled={camposDesabilitados}
                         onChange={(evento) => alterar("situacao", evento.target.value)}
@@ -440,10 +440,11 @@ const TipoCalendarioCadastro = () => {
                   </Col>
                   <Col xs={24} md={8} lg={5}>
                     <div className={textoErro("periodo") ? "campo-invalido" : undefined}>
-                      <label className="campo-label">
+                      <label className="campo-label" htmlFor="periodo-calendario">
                         Período<span className="campo-obrigatorio">*</span>
                       </label>
                       <Radio.Group
+                        id="periodo-calendario"
                         value={form.values.periodo}
                         disabled={
                           camposDesabilitados ||

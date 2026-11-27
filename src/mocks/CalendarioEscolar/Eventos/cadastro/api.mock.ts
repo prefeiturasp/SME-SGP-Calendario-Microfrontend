@@ -23,7 +23,7 @@ export const configurarLatenciaCadastro = (ms: number) => {
   latenciaMs = ms;
 };
 
-const clonar = <T>(valor: T): T => JSON.parse(JSON.stringify(valor)) as T;
+const clonar = <T>(valor: T): T => structuredClone(valor);
 
 const esperar = <T>(valor: T) =>
   new Promise<{ data: T; status: 200 }>((resolver) => {

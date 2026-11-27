@@ -1,9 +1,10 @@
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ROTAS } from "./constantes";
+import { semBarraFinal } from "./utils";
 
 export const lerParametros = (pathname: string) => {
-  const editar = pathname.match(/\/editar\/([^/]+)(?:\/([^/]+))?/);
-  const novo = pathname.match(/\/novo\/([^/]+)/);
+  const editar = /\/editar\/([^/]+)(?:\/([^/]+))?/.exec(pathname);
+  const novo = /\/novo\/([^/]+)/.exec(pathname);
   return {
     id: editar?.[1],
     tipoCalendarioId: novo?.[1] ?? editar?.[2],
@@ -11,8 +12,11 @@ export const lerParametros = (pathname: string) => {
 };
 
 export const caminhoEfetivo = (pathnameDoRouter: string) => {
-  if (typeof window !== "undefined" && resolverPeloEndereco(window.location.pathname)) {
-    return window.location.pathname;
+  if (
+    typeof globalThis.window !== "undefined" &&
+    resolverPeloEndereco(globalThis.location.pathname)
+  ) {
+    return globalThis.location.pathname;
   }
   return pathnameDoRouter;
 };
@@ -20,7 +24,7 @@ export const caminhoEfetivo = (pathnameDoRouter: string) => {
 const resolverPeloEndereco = (pathname: string) => {
   return (
     pathname.includes("/calendario-escolar/eventos") ||
-    pathname.replace(/\/+$/, "") === ROTAS.TIPO_FERIADO ||
+    semBarraFinal(pathname) === ROTAS.TIPO_FERIADO ||
     pathname.includes("/calendario-escolar/periodos-escolares") ||
     pathname.includes("/calendario-escolar/periodo-fechamento-abertura") ||
     pathname.includes("/calendario-escolar/periodo-fechamento-reabertura") ||
@@ -30,10 +34,10 @@ const resolverPeloEndereco = (pathname: string) => {
 };
 
 export const sincronizarEndereco = (destino: string) => {
-  if (typeof window === "undefined") return;
-  if (window.location.pathname === destino) return;
-  window.history.pushState(null, "", destino);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  if (typeof globalThis.window === "undefined") return;
+  if (globalThis.location.pathname === destino) return;
+  globalThis.history.pushState(null, "", destino);
+  globalThis.dispatchEvent(new PopStateEvent("popstate"));
 };
 
 export const useDestino = () => {

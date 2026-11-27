@@ -1,4 +1,9 @@
 import { OPCAO_TODOS, comoLista } from "../constantes";
+import { formatarDia, paraDia } from "../datas";
+import type {
+  CadastroReabertura,
+  ReaberturaDetalhe,
+} from "../fechamentoReabertura";
 
 export const onchangeMultiSelect = (
   valores: string[],
@@ -65,7 +70,7 @@ export const bimestresParaSalvar = (
       .filter((item) => item.valor !== OPCAO_TODOS)
       .map((item) => Number(item.valor));
   }
-  return selecionados.map((item) => Number(item));
+  return selecionados.map(Number);
 };
 
 export const montarListaBimestres = (ejaOuCelp: boolean) => {
@@ -82,3 +87,32 @@ export const montarListaBimestres = (ejaOuCelp: boolean) => {
   lista.push({ valor: OPCAO_TODOS, descricao: "Todos" });
   return lista;
 };
+
+const contextoReabertura = (dreCodigo?: string, ueCodigo?: string) => {
+  if (ueCodigo) return `ue:${ueCodigo}`;
+  if (dreCodigo) return `dre:${dreCodigo}`;
+  return "rede";
+};
+
+export const encontrarReaberturaSobreposta = (
+  nova: CadastroReabertura,
+  cadastradas: ReaberturaDetalhe[],
+) => {
+  const inicio = paraDia(nova.inicio);
+  const fim = paraDia(nova.fim);
+  if (!inicio || !fim) return undefined;
+  const contexto = contextoReabertura(nova.dreCodigo, nova.ueCodigo);
+
+  return cadastradas.find((item) => {
+    const ehOProprio = nova.id !== undefined && String(item.id) === String(nova.id);
+    if (ehOProprio || item.tipoCalendarioId !== nova.tipoCalendarioId) return false;
+    if (contextoReabertura(item.dreCodigo, item.ueCodigo) !== contexto) return false;
+    const inicioItem = paraDia(item.dataInicio);
+    const fimItem = paraDia(item.dataFim);
+    if (!inicioItem || !fimItem) return false;
+    return !inicio.isAfter(fimItem, "day") && !fim.isBefore(inicioItem, "day");
+  });
+};
+
+export const mensagemReaberturaSobreposta = (existente: ReaberturaDetalhe) =>
+  `Não é possível persistir pois já existe uma reabertura cadastrada que começa em ${formatarDia(existente.dataInicio)} e termina em ${formatarDia(existente.dataFim)}`;
