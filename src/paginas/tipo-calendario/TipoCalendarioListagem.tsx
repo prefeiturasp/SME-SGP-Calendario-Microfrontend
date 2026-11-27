@@ -57,8 +57,8 @@ const TipoCalendarioListagem = () => {
       );
       setListaTiposCalendarioEscolar(resposta.data.itens);
       setTotalItens(resposta.data.totalItens);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
       setListaTiposCalendarioEscolar([]);
       setTotalItens(0);
     } finally {
@@ -103,8 +103,8 @@ const TipoCalendarioListagem = () => {
       setIdTiposSelecionados([]);
       setPaginaAtual(1);
       if (paginaAtual === 1) await onFiltrar(1, tamanhoPagina);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
       await onFiltrar();
     }
   };

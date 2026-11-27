@@ -77,7 +77,7 @@ type PaginaApi<T> = {
 
 const configApiCalendario = () => ({ baseURL: getCalendarioApiUrl() });
 const normalizarTexto = (texto: string) =>
-  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  texto.normalize("NFD").replaceAll(/[\u0300-\u036f]/g, "").toUpperCase();
 
 export const modalidadeExigeSemestre = (descricao?: string) => {
   const normalizada = normalizarTexto(descricao || "").trim();

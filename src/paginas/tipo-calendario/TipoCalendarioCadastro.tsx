@@ -164,7 +164,7 @@ const TipoCalendarioCadastro = () => {
           alteradoEm: data.alteradoEm,
         });
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoDados(false);
       });
@@ -185,7 +185,7 @@ const TipoCalendarioCadastro = () => {
         const anos = Array.isArray(data) ? data : [];
         setAnosLetivos(anos);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoAnos(false);
       });
@@ -203,7 +203,7 @@ const TipoCalendarioCadastro = () => {
       .then(({ data }) => {
         if (ativo) setModalidades(data);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregandoModalidades(false);
       });
@@ -257,8 +257,8 @@ const TipoCalendarioCadastro = () => {
       await calendarioService.salvarTipoCalendario(dados);
       sucesso("Suas informações foram salvas com sucesso.");
       navigate(ROTAS.TIPO_CALENDARIO_ESCOLAR);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setSalvando(false);
     }
@@ -279,8 +279,8 @@ const TipoCalendarioCadastro = () => {
       await calendarioService.excluirTiposCalendario([id]);
       sucesso("Tipo de calendário excluído com sucesso.");
       navigate(ROTAS.TIPO_CALENDARIO_ESCOLAR);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     }
   };
 
