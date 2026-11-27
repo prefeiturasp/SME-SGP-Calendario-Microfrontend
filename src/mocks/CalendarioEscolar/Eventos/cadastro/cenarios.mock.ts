@@ -5,7 +5,6 @@ export const CENARIOS_EVENTO = {
   serieDeRepeticao: [301, 305],
 } as const;
 
-/** Indica se o evento faz parte da lista de um cenário. */
 export const ehDoCenario = (lista: readonly number[], id: number) => lista.includes(id);
 
 export const recorrenciaDaSerie = {

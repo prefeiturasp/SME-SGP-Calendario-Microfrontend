@@ -20,7 +20,6 @@ const esperar = <T>(valor: T) =>
 
 type FalhaMock = { status: number; mensagens: string[] };
 
-/** Erro com a `response` no formato que o axios entrega ao `catch` das telas. */
 export class ErroApiMock extends Error {
   readonly response: { status: number; data: { mensagens: string[] } };
 
