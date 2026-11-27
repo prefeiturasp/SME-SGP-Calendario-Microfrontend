@@ -15,7 +15,6 @@ vi.mock("../../core/config/alertas", async (importOriginal) => ({
   sucesso: vi.fn(),
 }));
 
-// O antd é lento no jsdom: folga para findBy e waitFor.
 configure({ asyncUtilTimeout: 8000 });
 
 const rota = ROTAS.PERIODO_FECHAMENTO_REABERTURA;
@@ -117,7 +116,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Preserva o mock global de matchMedia configurado no setup.
   for (const funcao of Object.values(fechamentoReaberturaService)) {
     if (vi.isMockFunction(funcao)) funcao.mockRestore();
   }

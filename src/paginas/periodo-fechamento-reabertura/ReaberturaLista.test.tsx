@@ -15,7 +15,6 @@ vi.mock("../../core/config/alertas", async (importOriginal) => ({
   sucesso: vi.fn(),
 }));
 
-// O antd é lento no jsdom: folga para findBy e waitFor.
 configure({ asyncUtilTimeout: 8000 });
 
 const rota = ROTAS.PERIODO_FECHAMENTO_REABERTURA;
@@ -86,7 +85,6 @@ describe("lista de reaberturas", () => {
   });
 
   afterEach(() => {
-    // Preserva o mock global de matchMedia configurado no setup.
     for (const metodo of ["listarCalendarios", "listarDres", "listarUes", "deletar"] as const) {
       const funcao = fechamentoReaberturaService[metodo];
       if (vi.isMockFunction(funcao)) funcao.mockRestore();
@@ -171,7 +169,6 @@ describe("lista de reaberturas", () => {
     renderizar();
     await excluirReaberturaDaRede();
 
-    // Aguarda a resposta da confirmação antes de verificar.
     await act(() => Promise.resolve());
     expect(alertas.confirmar).toHaveBeenCalledTimes(1);
     expect(deletar).not.toHaveBeenCalled();

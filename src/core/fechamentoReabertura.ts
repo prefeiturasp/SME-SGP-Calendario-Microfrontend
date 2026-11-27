@@ -1,7 +1,6 @@
 import type { TipoCalendario } from "./constantes";
 import type { Abrangencia } from "./regras/reabertura";
 
-// Mesmo formato da resposta do Axios: as telas leem `data` e `status`.
 export type RespostaFonte<T> = { data: T; status: number };
 
 export type ReaberturaDetalhe = {
@@ -29,7 +28,6 @@ export type ListaReabertura = {
   totalRegistros: number;
 };
 
-// DRE e UE vazias ("") significam "Todas": reabertura da rede ou da DRE.
 export type CadastroReabertura = {
   id?: string | number;
   tipoCalendarioId?: number;
@@ -41,8 +39,6 @@ export type CadastroReabertura = {
   bimestres: number[];
 };
 
-// Contrato de apresentação: as telas de reabertura só conhecem esta fonte.
-// Hoje um mock a implementa; na integração, um adaptador do BFF substitui.
 export type FonteFechamentoReabertura = {
   listarCalendarios: (
     descricao?: string

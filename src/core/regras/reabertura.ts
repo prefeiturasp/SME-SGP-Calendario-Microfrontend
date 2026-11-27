@@ -88,15 +88,12 @@ export const montarListaBimestres = (ejaOuCelp: boolean) => {
   return lista;
 };
 
-// Rede, DRE ou UE: só reaberturas do mesmo contexto podem conflitar.
 const contextoReabertura = (dreCodigo?: string, ueCodigo?: string) => {
   if (ueCodigo) return `ue:${ueCodigo}`;
   if (dreCodigo) return `dre:${dreCodigo}`;
   return "rede";
 };
 
-// Mesma regra de FechamentoReabertura.VerificaFechamentosNoMesmoPeriodo
-// (SME-NovoSGP), com a sobreposição de datas completa.
 export const encontrarReaberturaSobreposta = (
   nova: CadastroReabertura,
   cadastradas: ReaberturaDetalhe[],

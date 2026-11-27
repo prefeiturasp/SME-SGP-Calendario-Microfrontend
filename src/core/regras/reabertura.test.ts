@@ -65,7 +65,6 @@ describe("regras da reabertura", () => {
 });
 
 describe("sobreposição de reaberturas", () => {
-  // Existente: 04/07/2026 a 14/09/2026, rede, calendário 1.
   const cadastrada = (
     dados: Partial<ReaberturaDetalhe> = {},
   ): ReaberturaDetalhe => ({
@@ -78,7 +77,6 @@ describe("sobreposição de reaberturas", () => {
     ...dados,
   });
 
-  // Nova: 01/09/2026 a 30/09/2026, rede, calendário 1 (cruza a existente).
   const nova = (
     dados: Partial<CadastroReabertura> = {},
   ): CadastroReabertura => ({
@@ -130,7 +128,6 @@ describe("sobreposição de reaberturas", () => {
   });
 
   it("acusa conflito quando a nova começa antes e termina no meio da existente", () => {
-    // Caso que EstaNoRangeDeDatas do legado não detecta.
     const cobreOInicio = nova({
       inicio: new Date(2026, 5, 20),
       fim: new Date(2026, 6, 10),

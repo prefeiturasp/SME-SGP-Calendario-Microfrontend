@@ -13,7 +13,6 @@ const filtro = (dreCodigo = "", ueCodigo = "", tipoCalendarioId = 1) => ({
   ueCodigo,
 });
 
-// Sem conflito: dezembro está livre em todos os contextos.
 const cadastro = (
   dados: Partial<CadastroReabertura> = {},
 ): CadastroReabertura => ({

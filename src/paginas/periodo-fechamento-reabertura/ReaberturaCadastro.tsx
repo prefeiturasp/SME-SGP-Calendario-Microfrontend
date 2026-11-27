@@ -174,7 +174,6 @@ const ReaberturaCadastro = () => {
     };
   }, [params.id, calendarios, usuario.logado]);
 
-  // A lista depende da DRE carregada, não da escolhida: a escolha não a recarrega.
   const dreInicial = valores?.dreCodigo;
 
   useEffect(() => {

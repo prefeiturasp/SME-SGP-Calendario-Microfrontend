@@ -12,7 +12,6 @@ import {
   type Abrangencia,
 } from "../core/regras/reabertura";
 
-// Cenários independentes das demais telas. Nenhuma operação persiste dados.
 const calendarios: TipoCalendario[] = [
   {
     id: 1,
@@ -43,7 +42,6 @@ const dres: Abrangencia[] = [
   { codigo: "100003", nome: "DRE FICTICIA LESTE" },
 ];
 
-// A DRE 100003 tem uma única UE: a tela a seleciona e bloqueia o campo.
 const uesPorDre: Record<string, Abrangencia[]> = {
   "100001": [
     { codigo: "900001", nome: "EMEF FICTICIA DE TESTE NORTE I" },
@@ -113,7 +111,6 @@ const responder = <T>(data: T): RespostaFonte<T> => ({
 });
 
 const rejeitar = (mensagem: string): never => {
-  // Mesmo formato lido por exibirErrosApi e pelo futuro adaptador de BFF.
   const falha = new Error(mensagem);
   throw Object.assign(falha, { response: { data: { mensagens: [mensagem] } } });
 };
@@ -144,7 +141,6 @@ export const fechamentoReaberturaMock: FonteFechamentoReabertura = {
   },
   listarDres: async () => responder(dres),
   listarUes: async (dreCodigo) => responder(uesPorDre[dreCodigo] ?? []),
-  // Como no SGP, cada consulta traz só o contexto filtrado: rede, DRE ou UE.
   listar: async (pagina, registros, filtro) => {
     const filtradas = reaberturas.filter(
       (item) =>
