@@ -81,8 +81,8 @@ const EventosListaFiltros = () => {
       try {
         const resposta = await eventoService.obterTiposCalendario(descricao);
         setCalendarios(comoLista<TipoCalendario>(resposta.data));
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
         setCalendarios([]);
       } finally {
         setCarregandoCalendarios(false);
@@ -102,9 +102,9 @@ const EventosListaFiltros = () => {
       .then((resposta) => {
         if (ativo) setTiposEvento(comoLista<TipoEvento>(resposta.data?.items));
       })
-      .catch((falha) => {
+      .catch((error_) => {
         if (!ativo) return;
-        exibirErrosApi(falha, usuario.logado);
+        exibirErrosApi(error_, usuario.logado);
         setTiposEvento([]);
       });
     return () => {
@@ -141,9 +141,9 @@ const EventosListaFiltros = () => {
         }
         setDres(lista);
       })
-      .catch((falha) => {
+      .catch((error_) => {
         if (!ativo) return;
-        exibirErrosApi(falha, usuario.logado);
+        exibirErrosApi(error_, usuario.logado);
         setDres([]);
         setCodigoDre(undefined);
       })
@@ -180,9 +180,9 @@ const EventosListaFiltros = () => {
         }
         setUes(lista);
       })
-      .catch((falha) => {
+      .catch((error_) => {
         if (!ativo) return;
-        exibirErrosApi(falha, usuario.logado);
+        exibirErrosApi(error_, usuario.logado);
         setUes([]);
         setCodigoUe(undefined);
       })

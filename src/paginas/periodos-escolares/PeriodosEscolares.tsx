@@ -94,8 +94,8 @@ const PeriodosEscolares = () => {
       .then((dados) => {
         if (ativo) setLista(dados);
       })
-      .catch((falha) => {
-        if (ativo) exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        if (ativo) exibirErrosApi(error_, usuario.logado);
       })
       .finally(() => {
         if (ativo) setCarregandoTipos(false);
@@ -122,8 +122,8 @@ const PeriodosEscolares = () => {
         setPeriodo(dados);
         setValoresIniciais(normalizarDatas(valoresPorBimestre(dados)));
       })
-      .catch((falha) => {
-        if (ativo) exibirErrosApi(falha, usuario.logado);
+      .catch((error_) => {
+        if (ativo) exibirErrosApi(error_, usuario.logado);
       })
       .finally(() => {
         if (ativo) setCarregandoPeriodo(false);
@@ -179,8 +179,8 @@ const PeriodosEscolares = () => {
           : "Suas informações foram salvas com sucesso."
       );
       if (voltar) navigate("/");
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setSalvando(false);
     }
@@ -268,9 +268,9 @@ const PeriodosEscolares = () => {
               </Col>
             </Row>
             {!podeConsultar && (
-              <p role="status">
+              <output style={{ display: "block" }}>
                 Você não tem permissão para consultar períodos escolares.
-              </p>
+              </output>
             )}
             <Loader loading={carregandoPeriodo}>
               {!!calendario && podeConsultar && (

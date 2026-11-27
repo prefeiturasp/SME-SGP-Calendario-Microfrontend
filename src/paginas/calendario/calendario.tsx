@@ -34,8 +34,8 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
 
   useEffect(() => {
     const atualizar = () => setVersaoEndereco((valor) => valor + 1);
-    window.addEventListener("popstate", atualizar);
-    return () => window.removeEventListener("popstate", atualizar);
+    globalThis.addEventListener("popstate", atualizar);
+    return () => globalThis.removeEventListener("popstate", atualizar);
   }, []);
 
   if (apiUrl) definirUrlApiSgp(apiUrl);
@@ -48,7 +48,6 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
   registrarDispatch(dispatch);
 
   const tela = resolverTela(caminhoEfetivo(location.pathname));
-  void versaoEndereco;
 
   return (
     <AntdAppProvider>

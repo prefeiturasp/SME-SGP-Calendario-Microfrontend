@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Col, Radio, Row } from "antd";
 import type { Dayjs } from "dayjs";
 import { Formik, type FormikProps } from "formik";
+import type { TestContext } from "yup";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import * as Yup from "yup";
@@ -53,11 +54,101 @@ import EventosModalCopiarEvento from "./EventosModalCopiarEvento";
 import ModalRecorrencia from "./ModalRecorrencia";
 
 const textoObrigatorio = "Campo obrigatório";
-const TIPOS_DESCRICAO_OBRIGATORIA: string[] = [
+const TIPOS_DESCRICAO_OBRIGATORIA = new Set([
   String(TipoEventoId.ReuniaoPedagogica),
   String(TipoEventoId.ReuniaoAPM),
   String(TipoEventoId.ReuniaoConselhoEscola),
-];
+]);
+
+function descricaoEhValida(this: TestContext) {
+  const { tipoEventoId, descricao } = this.parent as ValoresEvento;
+  if (descricao) return true;
+  return !TIPOS_DESCRICAO_OBRIGATORIA.has(String(tipoEventoId));
+}
+
+function inicioNaoUltrapassaFim(this: TestContext) {
+  const { dataInicio, dataFim } = this.parent as ValoresEvento;
+  const inicio = paraDia(dataInicio);
+  const fim = paraDia(dataFim);
+  if (!inicio || !fim) return true;
+  return !inicio.isAfter(fim, "day");
+}
+
+const montarCalendariosParaCopiar = (ids: string[], lista: CalendarioCadastro[]) =>
+  ids.flatMap((id) => {
+    const item = lista.find((calendario) => String(calendario.id) === id);
+    if (!item) return [];
+    return [
+      {
+        tipoCalendarioId: String(item.id),
+        nomeCalendario: item.descricaoTipoCalendario,
+      },
+    ];
+  });
+
+const criarPayloadEvento = (
+  valores: ValoresEvento,
+  inicio: Date,
+  fim: Date | null,
+  recorrencia: RecorrenciaPayload | null,
+  tiposCalendarioParaCopiar: PayloadEvento["tiposCalendarioParaCopiar"],
+): PayloadEvento => ({
+  tipoCalendarioId: valores.tipoCalendarioId,
+  nome: valores.nome,
+  tipoEventoId: valores.tipoEventoId,
+  letivo: valores.letivo,
+  descricao: valores.descricao,
+  ...(valores.feriadoId ? { feriadoId: valores.feriadoId } : {}),
+  ...(valores.bimestre.length ? { bimestre: valores.bimestre } : {}),
+  dataInicio: inicio,
+  dataFim: fim,
+  recorrenciaEventos: recorrencia ? { ...recorrencia } : null,
+  tiposCalendarioParaCopiar,
+  dreId: valores.dreId === OPCAO_TODOS ? "" : valores.dreId,
+  ueId: valores.ueId === OPCAO_TODOS ? "" : valores.ueId,
+});
+
+const deveAtualizarSerie = async (
+  idEvento: string | number | undefined,
+  valores: ValoresEvento,
+  iniciais: ValoresEvento | null,
+) => {
+  const dataAlterada =
+    !!iniciais?.id &&
+    paraDia(valores.dataInicio)?.valueOf() !== paraDia(iniciais.dataInicio)?.valueOf();
+  if (!idEvento || dataAlterada || !iniciais?.recorrenciaEventos) return false;
+  return confirmar(
+    "Atualizar série",
+    "",
+    "Deseja também atualizar os eventos futuros pertencentes a mesma série que este?",
+    "Atualizar",
+    "Cancelar",
+  );
+};
+
+const tratarFalhaSalvar = async (
+  error_: unknown,
+  payload: PayloadEvento | null,
+  idEvento: string | number | undefined,
+): Promise<MensagemSalvar[] | "exibir" | "ignorado"> => {
+  const resposta = (
+    error_ as { response?: { status?: number; data?: { mensagens?: string[] } } }
+  ).response;
+  if (resposta?.status !== 602 || !payload) return "exibir";
+  const confirmou = await confirmar(
+    "Confirmar data",
+    "",
+    resposta.data?.mensagens?.[0] ?? "Deseja confirmar a data?",
+    "Sim",
+    "Não",
+  );
+  if (!confirmou) return "ignorado";
+  const retorno = await eventoService.salvar(idEvento || 0, {
+    ...payload,
+    DataConfirmada: true,
+  });
+  return retorno ? retorno.data : "ignorado";
+};
 
 const descricaoDoCalendario = (c: {
   anoLetivo?: number;
@@ -153,8 +244,8 @@ const EventosCadastroForm = () => {
     try {
       const resposta = await eventoService.obterFeriados();
       setListaFeriados(comoLista<Feriado>(resposta.data));
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
       setListaFeriados([]);
     }
   }, [usuario.logado]);
@@ -172,7 +263,7 @@ const EventosCadastroForm = () => {
     }
     const tipo = tipos.find((item) => String(item.id) === String(tipoEventoId));
 
-    if (tipo && tipo.descricao.toUpperCase() === "FERIADO") {
+    if (tipo?.descricao.toUpperCase() === "FERIADO") {
       setTipoFeriado(true);
       void obterFeriados();
     } else {
@@ -189,13 +280,9 @@ const EventosCadastroForm = () => {
       dataUnica = true;
       form?.setFieldValue("dataFim", "");
     }
-    if ((form || (idEvento ?? 0) > 0) && tipo?.letivo) {
-      if (tipo.letivo === EventoLetivo.Opcional) {
-        letivoDesabilitado = false;
-      } else {
-        letivoDesabilitado = true;
-        valorLetivo = tipo.letivo;
-      }
+    if ((form || (idEvento ?? 0) > 0) && tipo?.letivo && tipo.letivo !== EventoLetivo.Opcional) {
+      letivoDesabilitado = true;
+      valorLetivo = tipo.letivo;
     }
     if (tipo?.id === TipoEventoId.LiberacaoBoletim) {
       ehBoletim = true;
@@ -226,8 +313,8 @@ const EventosCadastroForm = () => {
         };
         if (tipo.anoLetivo) setAnoLetivo(tipo.anoLetivo);
         setListaCalendarios([completo]);
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
         setListaCalendarios([]);
       }
     },
@@ -247,8 +334,8 @@ const EventosCadastroForm = () => {
       try {
         const resposta = await eventoService.obterTiposEventoCadastro();
         lista = comoLista<TipoEventoCadastro>(resposta.data?.items);
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
       }
       if (!ativo) return;
       setListaTipoEvento([...lista]);
@@ -290,8 +377,8 @@ const EventosCadastroForm = () => {
         const tipo = lista.find((item) => item.id === evento.tipoEventoId);
         setDesabilitarOpcaoLetivo(tipo ? tipo.letivo !== EventoLetivo.Opcional : true);
         aplicarTipoEvento(lista, evento.tipoEventoId, undefined, evento.id);
-      } catch (falha) {
-        exibirErrosApi(falha, usuario.logado);
+      } catch (error_) {
+        exibirErrosApi(error_, usuario.logado);
       }
     };
 
@@ -325,22 +412,14 @@ const EventosCadastroForm = () => {
       tipoCalendarioId: Yup.string().required(textoObrigatorio),
       tipoEventoId: Yup.string().required(textoObrigatorio),
       dataInicio: esquemaDataObrigatoria(textoObrigatorio),
-      descricao: Yup.string().test("descricaoObrigatoria", textoObrigatorio, function validar() {
-        const { tipoEventoId, descricao } = this.parent as ValoresEvento;
-        return !(!descricao && TIPOS_DESCRICAO_OBRIGATORIA.includes(String(tipoEventoId)));
-      }),
+      descricao: Yup.string().test("descricaoObrigatoria", textoObrigatorio, descricaoEhValida),
     };
     if (tipoFeriado) campos.feriadoId = Yup.string().required(textoObrigatorio);
     if (!tipoDataUnico) {
       campos.dataInicio = esquemaDataObrigatoria(textoObrigatorio).test(
         "validaInicio",
         "Data inicial maior que final",
-        function validar() {
-          const { dataInicio, dataFim } = this.parent as ValoresEvento;
-          const inicio = paraDia(dataInicio);
-          const fim = paraDia(dataFim);
-          return !(inicio && fim && inicio.isAfter(fim, "day"));
-        },
+        inicioNaoUltrapassaFim,
       );
       campos.dataFim = esquemaDataObrigatoria(textoObrigatorio);
     }
@@ -364,96 +443,52 @@ const EventosCadastroForm = () => {
         }))
         .filter((item) => item.id !== calendario?.id);
       setListaCalendarioEscolar(lista);
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
       setListaCalendarioEscolar([]);
     }
     setExibirModalCopiar(true);
   };
 
   // --- Salvar ----------------------------------------------------------------------------------
+  const concluirSalvar = (
+    mensagens: MensagemSalvar[],
+    tiposCalendarioParaCopiar: PayloadEvento["tiposCalendarioParaCopiar"],
+  ) => {
+    if (tiposCalendarioParaCopiar.length) {
+      setMensagensCopiar(mensagens);
+      return;
+    }
+    if (recorrencia) {
+      sucesso(
+        `Evento ${eventoId ? "alterado" : "cadastrado"} com sucesso. Serão cadastrados eventos recorrentes, em breve você receberá uma notificação com o resultado do processamento.`,
+      );
+    } else {
+      sucesso(mensagens[0]?.mensagem || "Suas informações foram salvas com sucesso.");
+    }
+    navigate(urlLista);
+  };
+
   const salvar = async (valores: ValoresEvento) => {
     setExibirLoader(true);
     const inicio = paraDia(valores.dataInicio)?.startOf("day").toDate() as Date;
     const fim = tipoDataUnico ? inicio : (paraDia(valores.dataFim)?.startOf("day").toDate() ?? null);
-
-    const tiposCalendarioParaCopiar = calendariosParaCopiar.flatMap((id) => {
-      const item = listaCalendarioEscolar.find((c) => String(c.id) === id);
-      return item
-        ? [{ tipoCalendarioId: String(item.id), nomeCalendario: item.descricaoTipoCalendario }]
-        : [];
-    });
-
-    const aoSalvar = (mensagens: MensagemSalvar[]) => {
-      if (tiposCalendarioParaCopiar.length) {
-        setMensagensCopiar(mensagens);
-        return;
-      }
-      if (!recorrencia) {
-        sucesso(mensagens[0]?.mensagem || "Suas informações foram salvas com sucesso.");
-      } else {
-        sucesso(
-          `Evento ${eventoId ? "alterado" : "cadastrado"} com sucesso. Serão cadastrados eventos recorrentes, em breve você receberá uma notificação com o resultado do processamento.`,
-        );
-      }
-      navigate(urlLista);
-    };
-
+    const tiposCalendarioParaCopiar = montarCalendariosParaCopiar(
+      calendariosParaCopiar,
+      listaCalendarioEscolar,
+    );
     let payload: PayloadEvento | null = null;
     try {
-      payload = {
-        tipoCalendarioId: valores.tipoCalendarioId,
-        nome: valores.nome,
-        tipoEventoId: valores.tipoEventoId,
-        letivo: valores.letivo,
-        descricao: valores.descricao,
-        ...(valores.feriadoId ? { feriadoId: valores.feriadoId } : {}),
-        ...(valores.bimestre.length ? { bimestre: valores.bimestre } : {}),
-        dataInicio: inicio,
-        dataFim: fim,
-        recorrenciaEventos: recorrencia ? { ...recorrencia } : null,
-        tiposCalendarioParaCopiar,
-        dreId: valores.dreId === OPCAO_TODOS ? "" : valores.dreId,
-        ueId: valores.ueId === OPCAO_TODOS ? "" : valores.ueId,
-      };
-
-      const dataAlterada =
-        !!valoresIniciais?.id &&
-        paraDia(valores.dataInicio)?.valueOf() !== paraDia(valoresIniciais.dataInicio)?.valueOf();
-      if (eventoId && !dataAlterada && valoresIniciais?.recorrenciaEventos) {
-        const atualizarSerie = await confirmar(
-          "Atualizar série",
-          "",
-          "Deseja também atualizar os eventos futuros pertencentes a mesma série que este?",
-          "Atualizar",
-          "Cancelar",
-        );
-        if (atualizarSerie) payload = { ...payload, AlterarARecorrenciaCompleta: true };
+      payload = criarPayloadEvento(valores, inicio, fim, recorrencia, tiposCalendarioParaCopiar);
+      if (await deveAtualizarSerie(eventoId, valores, valoresIniciais)) {
+        payload = { ...payload, AlterarARecorrenciaCompleta: true };
       }
-
       const resposta = await eventoService.salvar(eventoId || 0, payload);
-      if (resposta.status === 200) aoSalvar(resposta.data);
-    } catch (falha) {
-      const resposta = (falha as { response?: { status?: number; data?: { mensagens?: string[] } } })
-        .response;
-      if (resposta?.status === 602 && payload) {
-        const confirmou = await confirmar(
-          "Confirmar data",
-          "",
-          resposta.data?.mensagens?.[0] ?? "Deseja confirmar a data?",
-          "Sim",
-          "Não",
-        );
-        if (confirmou) {
-          const retorno = await eventoService.salvar(eventoId || 0, {
-            ...payload,
-            DataConfirmada: true,
-          });
-          if (retorno) aoSalvar(retorno.data);
-        }
-      } else {
-        exibirErrosApi(falha, usuario.logado);
-      }
+      if (resposta.status === 200) concluirSalvar(resposta.data, tiposCalendarioParaCopiar);
+    } catch (error_) {
+      const resultado = await tratarFalhaSalvar(error_, payload, eventoId);
+      if (resultado === "exibir") exibirErrosApi(error_, usuario.logado);
+      else if (resultado !== "ignorado") concluirSalvar(resultado, tiposCalendarioParaCopiar);
     } finally {
       setExibirLoader(false);
     }
@@ -673,7 +708,7 @@ const EventosCadastroForm = () => {
                   placeholder="Descrição"
                   labelRequired={
                     !form.values.descricao &&
-                    TIPOS_DESCRICAO_OBRIGATORIA.includes(String(form.values.tipoEventoId))
+                    TIPOS_DESCRICAO_OBRIGATORIA.has(String(form.values.tipoEventoId))
                   }
                   desabilitado={bloqueado}
                   onChange={marcarEdicao}

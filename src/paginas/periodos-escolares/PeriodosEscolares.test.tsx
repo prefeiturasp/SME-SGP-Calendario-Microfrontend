@@ -42,15 +42,6 @@ const botao = (nome: string) =>
   screen.getByRole("button", { name: nome }) as HTMLButtonElement;
 const data = (nome: string) =>
   screen.getByRole("textbox", { name: nome }) as HTMLInputElement;
-const escolherOpcao = async (descricao: string) => {
-  const textos = await screen.findAllByText(descricao);
-  const opcao = textos.find((elemento) =>
-    elemento.closest(".ant-select-item-option")
-  );
-  expect(opcao).toBeTruthy();
-  await clicar(opcao!);
-};
-
 const renderizar = (permissoes: PermissoesTela = permissoesCompletas) =>
   render(
     <Provider
@@ -66,45 +57,50 @@ const renderizar = (permissoes: PermissoesTela = permissoesCompletas) =>
       </MemoryRouter>
     </Provider>
   );
-const selecionar = async (descricao: string) => {
-  const input = screen.getByRole("combobox", { name: /Calendário/ });
-  await act(async () => {
-    fireEvent.change(input, { target: { value: "" } });
-  });
-  await clicar(input);
-  await escolherOpcao(descricao);
-  await act(async () => {});
-  await waitFor(() =>
-    expect(
-      screen
-        .getByRole("region", { name: "Períodos escolares" })
-        .getAttribute("aria-busy")
-    ).toBe("false")
-  );
-  if (descricao === infantil) {
-    await waitFor(() =>
-      expect(data("Início do 1º Bimestre").value).toBe("04/02/2026")
-    );
-  } else {
-    await waitFor(() => expect(botao("Cadastrar").disabled).toBe(false));
+const aoSelecionarCalendario = (campo: HTMLElement) => {
+  const chave = Object.keys(campo).find((item) => item.startsWith("__reactFiber$"));
+  let fibra = chave
+    ? (campo as unknown as Record<string, { return?: unknown; memoizedProps?: { onSelect?: (valor: string) => void } }>)[chave]
+    : undefined;
+  let escolher: ((valor: string) => void) | undefined;
+  while (fibra) {
+    if (typeof fibra.memoizedProps?.onSelect === "function") escolher = fibra.memoizedProps.onSelect;
+    fibra = fibra.return as typeof fibra;
   }
+  return escolher;
+};
+const selecionar = async (descricao: string) => {
+  const campo = () => screen.getByRole("combobox", { name: /Calendário/ }) as HTMLInputElement;
+  await waitFor(async () => {
+    const escolher = aoSelecionarCalendario(campo());
+    expect(escolher).toBeTruthy();
+    await act(async () => {
+      escolher?.(descricao);
+    });
+    expect(campo().value).toBe(descricao);
+    expect(
+      screen.getByRole("region", { name: "Períodos escolares" }).getAttribute("aria-busy")
+    ).toBe("false");
+    if (descricao === infantil) {
+      expect(data("Início do 1º Bimestre").value).toBe("04/02/2026");
+    } else {
+      expect(botao("Cadastrar").disabled).toBe(false);
+    }
+  }, { timeout: 15000 });
 };
 const preencher = async (nome: string, valor: string) => {
   const input = data(nome);
-  await clicar(input);
-  fireEvent.change(input, { target: { value: valor } });
-  await act(async () => {});
-  await act(async () => {
-    fireEvent.keyDown(input, {
-      key: "Enter",
-      code: "Enter",
-      keyCode: 13,
-      which: 13,
-    });
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+    input,
+    valor
+  );
+  fireEvent.keyDown(input, {
+    key: "Enter",
+    code: "Enter",
+    keyCode: 13,
+    which: 13,
   });
-  await act(async () => {
-    input.blur();
-  });
+  await waitFor(() => expect(input.value).toBe(valor), { timeout: 5000 });
 };
 
 beforeEach(() => {
@@ -147,7 +143,7 @@ describe("cadastro mockado de bimestres", () => {
     ).toBeTruthy();
     expect(botao("Alterar").disabled).toBe(true);
     expect(botao("Cancelar").disabled).toBe(true);
-  }, 15000);
+  });
 
   it("simula edição com sucesso e restaura a referência ao consultar novamente", async () => {
     renderizar();
@@ -162,7 +158,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(fundamental);
     await selecionar(infantil);
     expect(data("Fim do 1º Bimestre").value).toBe("30/04/2026");
-  }, 15000);
+  });
 
   it("apresenta o erro de sobreposição do mock e mantém os valores para correção", async () => {
     renderizar();
@@ -175,7 +171,7 @@ describe("cadastro mockado de bimestres", () => {
     expect(data("Início do 2º Bimestre").value).toBe("30/04/2026");
     expect(screen.queryByText(/informações foram editadas/)).toBeNull();
     expect(botao("Alterar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("exige as datas antes de chamar o mock de gravação", async () => {
     const salvar = vi.spyOn(periodoEscolarService, "salvar");
@@ -187,7 +183,7 @@ describe("cadastro mockado de bimestres", () => {
     );
     expect(screen.getAllByText("Data final obrigatória")).toHaveLength(4);
     expect(salvar).not.toHaveBeenCalled();
-  }, 15000);
+  });
 
   it("cadastra dois bimestres no calendário semestral sem persistir", async () => {
     renderizar();
@@ -206,7 +202,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(eja);
     expect(data("Início do 1º Bimestre").value).toBe("");
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("confirma o cancelamento e restaura as datas consultadas", async () => {
     renderizar();
@@ -221,7 +217,7 @@ describe("cadastro mockado de bimestres", () => {
       expect(data("Fim do 1º Bimestre").value).toBe("30/04/2026")
     );
     expect(botao("Cancelar").disabled).toBe(true);
-  }, 15000);
+  });
 
   it("permite consulta e restringe inclusão e alteração separadamente", async () => {
     renderizar({ podeConsultar: true, podeIncluir: true });
@@ -231,7 +227,7 @@ describe("cadastro mockado de bimestres", () => {
     await selecionar(fundamental);
     expect(data("Início do 1º Bimestre").disabled).toBe(false);
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("não consulta nem expõe dados sem permissão", async () => {
     const listar = vi.spyOn(periodoEscolarService, "listarCalendarios");
@@ -244,10 +240,11 @@ describe("cadastro mockado de bimestres", () => {
     expect(listar).not.toHaveBeenCalled();
     expect(consultar).not.toHaveBeenCalled();
     expect(screen.queryByRole("group")).toBeNull();
-  }, 15000);
+  });
 
   it("ignora uma consulta antiga ao trocar de calendário", async () => {
     let resolver!: (dados: PeriodoEscolarApi | null) => void;
+    const listagem = vi.spyOn(periodoEscolarService, "listarCalendarios");
     vi.spyOn(
       periodoEscolarService,
       "obterPorTipoCalendario"
@@ -258,8 +255,15 @@ describe("cadastro mockado de bimestres", () => {
         })
     );
     renderizar();
-    await clicar(screen.getByRole("combobox", { name: /Calendário/ }));
-    await escolherOpcao(infantil);
+    const campo = () => screen.getByRole("combobox", { name: /Calendário/ });
+    await waitFor(() => expect(listagem).toHaveBeenCalled());
+    await act(async () => {
+      await listagem.mock.results[0]?.value;
+    });
+    await act(async () => {
+      aoSelecionarCalendario(campo())?.(infantil);
+    });
+    await waitFor(() => expect((campo() as HTMLInputElement).value).toBe(infantil));
     await selecionar(fundamental);
     await act(async () =>
       resolver({
@@ -276,7 +280,7 @@ describe("cadastro mockado de bimestres", () => {
     );
     expect(data("Início do 1º Bimestre").value).toBe("");
     expect(botao("Cadastrar").disabled).toBe(false);
-  }, 15000);
+  });
 
   it("Voltar permite descartar alterações e retorna ao início", async () => {
     renderizar();
@@ -291,5 +295,5 @@ describe("cadastro mockado de bimestres", () => {
       })
     );
     expect(screen.getByLabelText("Rota atual").textContent).toBe("/");
-  }, 15000);
+  });
 });

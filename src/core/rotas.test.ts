@@ -58,6 +58,7 @@ describe("resolverTela", () => {
   });
 
   it("ignora rotas de calendário fora desta etapa", () => {
-    expect(resolverTela("/calendario-escolar/tipo-eventos")).toBeNull();
+    expect(resolverTela("/calendario-escolar/avaliacao")).toBeNull();
+    expect(resolverTela("/calendario-escolar")).toBeNull();
   });
 });

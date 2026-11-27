@@ -67,7 +67,7 @@ const TipoCalendarioListagem = () => {
   }, [paginaAtual, tamanhoPagina, usuario.logado]);
 
   useEffect(() => {
-    void onFiltrar();
+    onFiltrar();
   }, [onFiltrar]);
 
   useEffect(() => {

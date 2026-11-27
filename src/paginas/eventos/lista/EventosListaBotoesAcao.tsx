@@ -60,8 +60,8 @@ const EventosListaBotoesAcao = () => {
         setEventosSelecionados([]);
         recarregarLista();
       }
-    } catch (falha) {
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
     } finally {
       setExibirLoader(false);
     }

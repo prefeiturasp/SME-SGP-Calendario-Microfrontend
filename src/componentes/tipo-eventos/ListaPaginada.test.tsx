@@ -30,7 +30,6 @@ const ESPERA = { timeout: 4000 };
 const renderizar = (props: Partial<React.ComponentProps<typeof ListaPaginada>> = {}) =>
   render(
     <ListaPaginada
-      url="url"
       id="lista"
       colunaChave="id"
       colunas={colunas}

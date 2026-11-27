@@ -1,4 +1,5 @@
 import { ROTAS } from "./constantes";
+import { semBarraFinal } from "./utils";
 
 export type TelaCalendario =
   | "eventos"
@@ -14,7 +15,7 @@ export type TelaCalendario =
   | "tipo-eventos-formulario";
 
 export const resolverTela = (pathname: string): TelaCalendario | null => {
-  const caminho = pathname.replace(/\/+$/, "") || "/";
+  const caminho = semBarraFinal(pathname) || "/";
 
   if (caminho === ROTAS.TIPO_FERIADO) return "tipo-feriado";
 

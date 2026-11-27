@@ -48,7 +48,7 @@ const DreCadastroEventos = ({
         }
         setLista(dres);
       })
-      .catch((falha) => exibirErrosApi(falha, usuario.logado))
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
         if (ativo) setCarregando(false);
       });

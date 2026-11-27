@@ -23,7 +23,7 @@ export const Cabecalho = ({
   const usuario = useSelector((state: RootState) => state.usuario);
   const rotaAtiva = useSelector((state: RootState) => state.navegacao?.rotaAtiva);
   const urlAjuda = useMemo(
-    () => obterUrlAjuda(usuario?.listaUrlAjudaDoSistema, rotaAtiva || window.location.pathname),
+    () => obterUrlAjuda(usuario?.listaUrlAjudaDoSistema, rotaAtiva || globalThis.location.pathname),
     [usuario, rotaAtiva],
   );
 
@@ -36,7 +36,7 @@ export const Cabecalho = ({
               type="button"
               className="calendario-ajuda"
               aria-label="Ajuda"
-              onClick={() => window.open(urlAjuda, "_blank")}
+              onClick={() => globalThis.open(urlAjuda, "_blank")}
             >
               <FontAwesomeIcon icon={faQuestionCircle} className="" />
             </button>

@@ -32,7 +32,8 @@ export const CampoTexto = ({
   rows = 3,
   tipo = "textarea",
 }: TCampoTextoProps) => {
-  const mensagem = form.touched[name] ? (form.errors[name] as string | undefined) : undefined;
+  const erroCampo = form.errors[name];
+  const mensagem = form.touched[name] && typeof erroCampo === "string" ? erroCampo : undefined;
   const valor = textoDoCampo(form.values[name]);
   
   const alterar = (evento: { target: { value: string } }) => {
