@@ -9,7 +9,6 @@ import type { TipoEventoCadastro } from "./tipos";
 const { Unico, InicioFim } = EventoTipoData;
 const { Sim, Nao, Opcional } = EventoLetivo;
 
-// Ids seguem o enum de tipos de evento do SGP (a regra de Feriado, Reunião e Boletim depende deles).
 export const tiposEventoCadastroMock: TipoEventoCadastro[] = [
   { id: 1, descricao: "Conselho de classe", localOcorrencia: LocalOcorrencia.SMEUE, tipoData: InicioFim, letivo: Sim },
   { id: TipoEventoId.Feriado, descricao: "Feriado", localOcorrencia: LocalOcorrencia.TODOS, tipoData: Unico, letivo: Nao },

@@ -99,7 +99,6 @@ const filtrarEventos =(f: FiltroEventos) => {
     .filter((e) => !f.tipoEventoId || e.tipoEvento.id === Number(f.tipoEventoId))
     .filter((e) => !f.nomeEvento || normalizar(e.nome).includes(normalizar(f.nomeEvento)))
     .filter((e) => {
-      // período: o intervalo do evento precisa sobrepor [inicio, fim]
       if (fim && new Date(e.dataInicio) > fim) return false;
       if (inicio && new Date(e.dataFim) < inicio) return false;
       return true;

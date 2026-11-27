@@ -47,7 +47,6 @@ const NOMES_CALENDARIO: Record<number, { nome: string; descricaoPeriodo: string 
   3: { nome: "EI", descricaoPeriodo: "Anual" },
 };
 
-// Campos do detalhe que a listagem não guarda (descrição, letivo, feriado, bimestre…).
 const extrasEmMemoria = new Map<number, Partial<EventoDetalhe>>();
 
 const detalharCalendario = (id: number): TipoCalendarioDetalhe | null => {
@@ -60,7 +59,6 @@ const tipoCadastroPorDescricao = (descricao: string) =>
   tiposEventoCadastroMock.find((tipo) => tipo.descricao === descricao) ??
   tiposEventoCadastroMock[0];
 
-// Feriados vêm do calendário oficial e não são editados pelo cadastro.
 const ehSomenteLeitura = (evento: Evento) => evento.tipoEvento.descricao === "Feriado";
 
 const paraDetalhe = (evento: Evento): EventoDetalhe => ({
@@ -92,7 +90,6 @@ const paraDetalhe = (evento: Evento): EventoDetalhe => ({
   ...extrasEmMemoria.get(evento.id),
 });
 
-// Repassa a alteração aos outros eventos da mesma série.
 const alterarSerie = (id: number, payload: PayloadEvento) => {
   const serie: readonly number[] = CENARIOS_EVENTO.serieDeRepeticao;
   if (!serie.includes(id)) return 0;

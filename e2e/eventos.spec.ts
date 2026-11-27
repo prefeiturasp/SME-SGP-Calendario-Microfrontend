@@ -4,7 +4,6 @@ const rota = "/calendario-escolar/eventos";
 const calendario = "2025 - EFM - CALENDÁRIO DE ATIVIDADES - ENS FUND E MEDIO";
 const chamadas = new WeakMap<Page, string[]>();
 
-// Eventos do mock que reproduzem os bloqueios (ver cenarios.mock.ts).
 const COM_COMUNICADO = "Conselho de classe final";
 const EM_APROVACAO = "Reunião de pais - 2º bimestre";
 
@@ -25,7 +24,6 @@ const abrirEvento = async (page: Page, nome: string) => {
 test.beforeEach(async ({ page }) => {
   const requisicoes: string[] = [];
   chamadas.set(page, requisicoes);
-  // O backend fica bloqueado: a tela só pode usar os dados mockados.
   await page.route(/\/api(?:\/|$)/, async (route) => {
     requisicoes.push(route.request().url());
     await route.abort();

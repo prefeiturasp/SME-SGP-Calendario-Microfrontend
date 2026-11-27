@@ -69,7 +69,6 @@ describe("apiMock.eventos", () => {
   });
 
   it("período inclui por sobreposição, inclusive evento que cruza o mês", async () => {
-    // "Recesso escolar de outubro" vai de 27/10 a 02/11
     const r = await apiMock.eventos(1, 100, {
       ...SME,
       dataInicio: "11-01-2025",

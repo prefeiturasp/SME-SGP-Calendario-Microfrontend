@@ -15,7 +15,6 @@ const MS_POR_DIA = 86_400_000;
 
 export type FalhaApi = { status: number; mensagens: string[] };
 
-/** Contexto que a validação precisa do "banco" em memória. */
 export type ContextoValidacao = {
   eventos: Evento[];
   bimestresDoEvento: (id: number) => number[];
@@ -26,7 +25,6 @@ const dia = (valor: Date | string | null) => {
   return Date.UTC(data.getFullYear(), data.getMonth(), data.getDate()) / MS_POR_DIA;
 };
 
-// Bimestres do calendário no mock: o ano letivo vai de fevereiro a dezembro.
 const periodosDoCalendario = (tipoCalendarioId: number) => {
   const ano = tiposCalendarioMock.find((c) => c.id === tipoCalendarioId)?.anoLetivo;
   if (!ano) return [];
@@ -127,7 +125,6 @@ const validarDatas = (
   return null;
 };
 
-/** Validações do cadastro e da alteração, com as mensagens do SGP. */
 export const validarSalvar = (
   id: number,
   payload: PayloadEvento,
@@ -157,7 +154,6 @@ export const validarSalvar = (
     : null;
 };
 
-/** Bloqueios da alteração de um evento já cadastrado. */
 export const validarAlteracao = (id: number, evento: Evento | undefined): FalhaApi | null => {
   if (!evento) return falha("Não foi possível obter o evento");
   if (ehDoCenario(CENARIOS_EVENTO.semPermissaoPorPerfil, id))
@@ -167,7 +163,6 @@ export const validarAlteracao = (id: number, evento: Evento | undefined): FalhaA
   return null;
 };
 
-/** Bloqueios da exclusão: cada evento recusado entra nas mensagens. */
 export const validarExclusao = (ids: number[]): FalhaApi | null => {
   const mensagens = ids.flatMap((id) => {
     if (ehDoCenario(CENARIOS_EVENTO.comComunicadoVigente, id))
