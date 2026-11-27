@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { tipoFeriadoService } from "./tipoFeriadoService";
+import { codigoDoMock, tipoFeriadoMock } from "../mocks/tipoFeriadoMock";
+import { criarServicoTiposFeriado } from "./tipoFeriadoService";
+
+const tipoFeriadoService = criarServicoTiposFeriado(tipoFeriadoMock);
 
 const consultaInicial = {
   nome: "",
@@ -16,7 +19,7 @@ describe("consulta mockada de tipos de feriado", () => {
     expect(resposta.total).toBe(40);
     expect(resposta.itens).toHaveLength(10);
     expect(resposta.itens[0]).toEqual({
-      id: 1,
+      id: codigoDoMock(1),
       nome: "Confraternização universal",
       descricaoAbrangencia: "Nacional",
       descricaoTipo: "Fixo",
@@ -52,7 +55,7 @@ describe("consulta mockada de tipos de feriado", () => {
       total: 1,
       itens: [
         {
-          id: 2,
+          id: codigoDoMock(2),
           nome: "Aniversário de São Paulo",
           descricaoAbrangencia: "Municipal",
           descricaoTipo: "Fixo",
@@ -86,8 +89,10 @@ describe("consulta mockada de tipos de feriado", () => {
     const ultima = await tipoFeriadoService.listar({ ...consultaInicial, pagina: 4 });
     const foraDoIntervalo = await tipoFeriadoService.listar({ ...consultaInicial, pagina: 5 });
 
-    expect(segunda.itens.map((item) => item.id)).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
-    expect(ultima.itens.map((item) => item.id)).toEqual([31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
+    const numeros = (inicio: number) =>
+      Array.from({ length: 10 }, (_, indice) => codigoDoMock(inicio + indice));
+    expect(segunda.itens.map((item) => item.id)).toEqual(numeros(11));
+    expect(ultima.itens.map((item) => item.id)).toEqual(numeros(31));
     expect(primeira.itens.some((item) => segunda.itens.some((outro) => outro.id === item.id))).toBe(
       false
     );

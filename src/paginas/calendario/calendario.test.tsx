@@ -6,6 +6,10 @@ import { getCalendarioApiUrl } from "../../config";
 import { createMockStore } from "../../mocks/mockStore";
 import Calendario from "./calendario";
 
+vi.mock("../../services/tipoFeriadoApi", async () => ({
+  tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
+}));
+
 vi.mock("../../services/calendarioService", () => ({
   calendarioService: {
     listarTiposCalendario: vi.fn().mockResolvedValue({
@@ -61,6 +65,8 @@ const renderizar = (rota: string) =>
     </Provider>,
   );
 
+const CODIGO_TIPO_FERIADO = "00000000-0000-4000-8000-000000000006";
+
 describe("Calendario", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -75,6 +81,8 @@ describe("Calendario", () => {
     ["/calendario-escolar/eventos/novo/1", "Cadastro de eventos do calendário escolar (Micro frontend)"],
     ["/calendario-escolar/eventos/editar/5/1", "Cadastro de eventos do calendário escolar (Micro frontend)"],
     ["/calendario-escolar/tipo-feriado", "Lista de tipo de feriado"],
+    ["/calendario-escolar/tipo-feriado/novo", "Cadastro de tipo de feriado"],
+    [`/calendario-escolar/tipo-feriado/editar/${CODIGO_TIPO_FERIADO}`, "Alteração de tipo de feriado"],
     ["/calendario-escolar/periodos-escolares", "Cadastro do período escolar"],
     [
       "/calendario-escolar/periodo-fechamento-abertura",
@@ -107,9 +115,21 @@ describe("Calendario", () => {
   });
 
   it("acompanha a URL do host ao entrar na listagem a partir de outra tela", async () => {
-    window.history.replaceState(null, "", "/calendario-escolar/tipo-feriado");
+    globalThis.history.replaceState(null, "", "/calendario-escolar/tipo-feriado");
     renderizar("/calendario-escolar/periodos-escolares");
     expect(await screen.findByRole("heading", { name: "Lista de tipo de feriado" })).toBeTruthy();
+  });
+
+  it("acompanha a URL do host ao abrir a alteração de um tipo de feriado", async () => {
+    globalThis.history.replaceState(
+      null,
+      "",
+      `/calendario-escolar/tipo-feriado/editar/${CODIGO_TIPO_FERIADO}`
+    );
+    renderizar("/calendario-escolar/periodos-escolares");
+    expect(
+      await screen.findByRole("heading", { name: "Alteração de tipo de feriado" })
+    ).toBeTruthy();
   });
 
   it("usa a URL da API de calendário informada pelo host", () => {

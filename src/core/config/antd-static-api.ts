@@ -11,15 +11,22 @@ type NotificacaoApi = {
   warning: Notificacao;
 };
 
+export type OpcoesConfirmacao = {
+  className?: string;
+  autoFocusButton?: "ok" | "cancel";
+};
+
 type ModalApi = {
-  confirm: (config: {
-    title: string;
-    content: React.ReactNode | string;
-    okText: string;
-    cancelText: string;
-    onOk: () => void;
-    onCancel: () => void;
-  }) => void;
+  confirm: (
+    config: {
+      title: string;
+      content: React.ReactNode | string;
+      okText: string;
+      cancelText: string;
+      onOk: () => void;
+      onCancel: () => void;
+    } & OpcoesConfirmacao
+  ) => void;
 };
 
 let notificationApi: NotificacaoApi | null = null;

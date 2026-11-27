@@ -10,6 +10,7 @@ export const CampoData = ({
   name,
   label,
   placeholder = "DD/MM/YYYY",
+  formato = "DD/MM/YYYY",
   desabilitado,
   labelRequired,
   onChange,
@@ -20,6 +21,7 @@ export const CampoData = ({
   name: string;
   label?: string;
   placeholder?: string;
+  formato?: string;
   desabilitado?: boolean;
   labelRequired?: boolean;
   onChange?: () => void;
@@ -40,7 +42,7 @@ export const CampoData = ({
       <DatePicker
         id={name}
         name={name}
-        format="DD/MM/YYYY"
+        format={formato}
         placeholder={placeholder}
         disabled={desabilitado}
         value={valor}
@@ -59,7 +61,7 @@ export const CampoData = ({
         onKeyDown={(evento) => {
           if (evento.key !== "Enter") return;
           const texto = (evento.target as HTMLInputElement).value?.trim();
-          const digitada = texto ? dayjs(texto, "DD/MM/YYYY", true) : null;
+          const digitada = texto ? dayjs(texto, formato, true) : null;
           if (!digitada?.isValid()) return;
           form.setFieldValue(name, digitada);
           form.setFieldTouched(name, true, false);
