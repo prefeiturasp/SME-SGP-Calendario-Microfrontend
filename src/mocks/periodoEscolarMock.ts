@@ -109,7 +109,7 @@ const rejeitar = (mensagem: string): never => {
 };
 
 const obterCalendario = (id: number | string) =>
-  calendarios.find((item) => String(item.id) === String(id)) ||
+  calendarios.find((item) => String(item.id) === String(id)) ??
   rejeitar("Selecione um calendário válido.");
 
 const salvar = async (
