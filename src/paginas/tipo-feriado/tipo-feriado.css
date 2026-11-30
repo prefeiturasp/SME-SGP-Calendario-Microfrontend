@@ -1,0 +1,261 @@
+.calendario-tipo-feriado .tipo-feriado-filtros {
+  display: grid;
+  grid-template-columns: 4fr 3fr 5fr;
+  gap: 30px;
+  margin-bottom: 20px;
+}
+
+.calendario-tipo-feriado .tipo-feriado-select {
+  position: relative;
+}
+
+.calendario-tipo-feriado .ant-select {
+  width: 100%;
+}
+
+.calendario-tipo-feriado .tipo-feriado-limpar {
+  position: absolute;
+  right: 28px;
+  top: 2px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: #fff;
+  color: #42474a;
+  cursor: pointer;
+}
+
+.calendario-tipo-feriado .ant-table-thead > tr > th {
+  background: #f5f6f8 !important;
+  color: #42474a;
+}
+
+.calendario-tipo-feriado .ant-table-cell {
+  color: #42474a;
+}
+
+.calendario-tipo-feriado .tipo-feriado-nome {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendario-tipo-feriado .tipo-feriado-nome:hover {
+  text-decoration: underline;
+}
+
+.calendario-tipo-feriado .tipo-feriado-nome:focus-visible {
+  outline-color: currentColor;
+}
+
+.calendario-tipo-feriado .ant-table-bordered .ant-table-container,
+.calendario-tipo-feriado .ant-table-bordered .ant-table-cell {
+  border-color: #d8d8d8;
+}
+
+.calendario-tipo-feriado .btn-acao:disabled,
+.tipo-feriado-cadastro .btn-acao:disabled {
+  border-color: var(--cinza-desabilitado);
+  background: transparent;
+  color: var(--cinza-desabilitado);
+  opacity: 0.65;
+}
+
+/* Desabilitado, o botão perde a classe que define a largura. */
+.calendario-tipo-feriado .btn-acao:disabled:not(.btn-com-texto),
+.tipo-feriado-cadastro .btn-acao:disabled:not(.btn-com-texto) {
+  width: 38px;
+  padding: 8px;
+}
+
+.calendario-tipo-feriado .campo-label,
+.tipo-feriado-cadastro .campo-label {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 17px;
+  letter-spacing: 0.14px;
+}
+
+.tipo-feriado-cadastro .campo-obrigatorio {
+  order: -1;
+  margin-left: 0;
+  margin-right: 4px;
+  font-weight: normal;
+}
+
+.calendario-tipo-feriado .ant-table-tbody > tr.ant-table-row-selected > td,
+.calendario-tipo-feriado .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+  background: #6933ff;
+  color: #fff;
+}
+
+.calendario-tipo-feriado .ant-checkbox-checked .ant-checkbox-inner,
+.calendario-tipo-feriado .ant-pagination-item-active {
+  background-color: #6933ff;
+  border-color: #6933ff;
+}
+
+.calendario-tipo-feriado .ant-checkbox-indeterminate .ant-checkbox-inner::after {
+  background-color: #6933ff;
+}
+
+.calendario-tipo-feriado .ant-table-row-selected .ant-checkbox-inner {
+  border-color: #fff;
+}
+
+.calendario-tipo-feriado .ant-pagination-item,
+.calendario-tipo-feriado .ant-pagination-prev,
+.calendario-tipo-feriado .ant-pagination-next {
+  min-width: 45px;
+  height: 45px;
+  line-height: 43px;
+  margin-inline-end: 0;
+  border: 1px solid #d8d8d8;
+  border-radius: 0;
+}
+
+.calendario-tipo-feriado .ant-pagination-item-active a {
+  color: #fff;
+}
+
+.calendario-tipo-feriado button:focus-visible {
+  outline: 2px solid #086397;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .calendario-tipo-feriado .tipo-feriado-filtros {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .calendario-tipo-feriado .tipo-feriado-tabela {
+    overflow-x: auto;
+  }
+
+  .calendario-tipo-feriado .ant-table {
+    min-width: 600px;
+  }
+}
+
+/* O modal é renderizado fora da tela. */
+.tipo-feriado-confirmacao {
+  max-height: 200px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+
+.tipo-feriado-confirmar-exclusao .ant-modal-confirm-btns .ant-btn {
+  min-height: 38px;
+  border: 1px solid var(--roxo);
+  border-radius: 4px;
+  font-weight: bold;
+  box-shadow: none;
+}
+
+.tipo-feriado-confirmar-exclusao .ant-modal-confirm-btns .ant-btn-default {
+  background: var(--roxo);
+  color: #fff;
+}
+
+.tipo-feriado-confirmar-exclusao .ant-modal-confirm-btns .ant-btn-default:not(:disabled):hover {
+  border-color: #490cf5;
+  background: #490cf5;
+  color: #fff;
+}
+
+.tipo-feriado-confirmar-exclusao .ant-modal-confirm-btns .ant-btn-primary {
+  background: #fff;
+  color: var(--roxo);
+}
+
+.tipo-feriado-confirmar-exclusao .ant-modal-confirm-btns .ant-btn-primary:not(:disabled):hover {
+  background: var(--roxo);
+  color: #fff;
+}
+
+.tipo-feriado-cadastro .calendario-card {
+  padding: 24px 16px;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-campos {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px 30px;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-campo-nome {
+  grid-column: span 8;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-campo-abrangencia,
+.tipo-feriado-cadastro .tipo-feriado-campo-data {
+  grid-column: span 4;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-campo-tipo,
+.tipo-feriado-cadastro .tipo-feriado-campo-situacao {
+  grid-column: span 3;
+}
+
+.tipo-feriado-cadastro .auditoria {
+  margin-top: 24px;
+}
+
+.tipo-feriado-cadastro .ant-radio-wrapper {
+  min-height: 32px;
+  align-items: center;
+}
+
+.tipo-feriado-cadastro .ant-radio-checked .ant-radio-inner {
+  border-color: #6933ff;
+  background-color: #6933ff;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-aviso {
+  display: block;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-left: 4px solid #086397;
+  background: #f5f6f8;
+  color: #42474a;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-falha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tipo-feriado-cadastro .tipo-feriado-falha p {
+  margin: 0;
+}
+
+.tipo-feriado-cadastro button:focus-visible {
+  outline: 2px solid #086397;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .tipo-feriado-cadastro .tipo-feriado-campos {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .tipo-feriado-cadastro .tipo-feriado-campos > div {
+    grid-column: auto;
+  }
+
+  .tipo-feriado-cadastro .calendario-acoes {
+    flex-wrap: wrap;
+  }
+}
