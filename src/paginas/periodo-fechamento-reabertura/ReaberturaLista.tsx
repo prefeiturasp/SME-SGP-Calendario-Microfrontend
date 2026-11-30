@@ -106,8 +106,6 @@ const ReaberturaLista = () => {
     }
 
     let ativo = true;
-    const modalidade =
-      calendarioService.converterModalidade(calendario.modalidadeLegada) || 0;
     setCarregandoUes(true);
     fechamentoReaberturaService
       .listarUes(codigoDre, calendario)

@@ -228,9 +228,6 @@ const ReaberturaCadastro = () => {
       return;
     }
     let ativo = true;
-    const modalidade = calendarioService.converterModalidade(
-      calendario.modalidadeLegada,
-    );
     setCarregandoUes(true);
     fechamentoReaberturaService
       .listarUes(dreCodigo, calendario)
