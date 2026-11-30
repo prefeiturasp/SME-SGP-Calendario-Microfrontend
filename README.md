@@ -43,9 +43,9 @@ No repositório `SME-NovoSGP-WebClient`, branch `calendario-microfrontend`:
 - `src/@legacy/paginas/CalendarioEscolar/calendarioMicrofrontend.js` carrega o remote. A URL vem de `REACT_APP_URL_CALENDARIO` e, se não existir, usa `http://localhost:5175`.
 - `src/routes/config/route-list.ts` aponta as rotas acima para esse wrapper. As telas legadas permanecem no código e saíram apenas do roteamento.
 - `config-overrides.js` registra o remote `smeCalendario`.
-- `.env.production` e `docker/startup.sh` substituem `REACT_APP_URL_CALENDARIO` no deploy.
+- `.env.production` e `docker/startup.sh` substituem `REACT_APP_URL_CALENDARIO` e `REACT_APP_URL_CALENDARIO_API` no deploy.
 
-O host envia `apiUrl={process.env.REACT_APP_URL_API}`. O micro frontend grava essa URL em `src/config.ts` e o Axios de `src/core/servico/apiSgp.ts` usa como `baseURL`.
+O host envia `apiUrl={process.env.REACT_APP_URL_API}` para os endpoints do SGP e `calendarioApiUrl={process.env.REACT_APP_URL_CALENDARIO_API}` para os endpoints do serviço novo. Em Module Federation, configure `REACT_APP_URL_CALENDARIO_API` no ambiente do WebClient; em execução standalone, use `VITE_CALENDARIO_API`.
 
 ### Autenticação e permissão
 
@@ -59,14 +59,14 @@ As URLs ficam nos serviços em `src/services`. Os componentes não montam a base
 
 | Serviço                       | Chamadas                                                                                                        |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `calendarioService`           | `GET v1/calendarios/tipos/anos-letivos?descricao=`                                                              |
+| `calendarioService`           | Tipos de calendário e modalidades em `VITE_CALENDARIO_API` (`GET/POST/PUT/DELETE /calendarios/tipos`, `GET /calendarios/modalidades`) |
 | `periodoEscolarService`       | `GET` e `POST v1/periodo-escolar`                                                                               |
 | `periodoFechamentoService`    | `GET` e `POST /v1/periodos/fechamentos/aberturas` (`aplicacao=1`)                                               |
 | `fechamentoReaberturaService` | `GET`, `POST`, `PUT` e `DELETE v1/fechamentos/reaberturas`                                                      |
 | `eventoService`               | **mock local** |
 | `abrangenciaService`          | `GET /v1/abrangencias/{consideraHistorico}/dres` e `GET /v1/abrangencias/{consideraHistorico}/dres/{dreId}/ues` |
 
-A ordem da URL é: prop `apiUrl` do host, depois `window.__ENV__.VITE_SGP_API` (gerado no container), depois `VITE_SGP_API` do `.env`.
+A ordem da base SGP é: prop `apiUrl` do host, depois `window.__ENV__.VITE_SGP_API` (gerado no container), depois `VITE_SGP_API` do `.env`. A API nova do calendário usa a prop `calendarioApiUrl`, depois `window.__ENV__.VITE_CALENDARIO_API` ou `VITE_CALENDARIO_API`; se nenhum valor for configurado, usa a base SGP.
 
 ### Execução local
 
@@ -100,11 +100,11 @@ $env:REACT_APP_URL_CALENDARIO = "http://localhost:5175"
 yarn run start
 ```
 
-Sem a variável, o wrapper também usa `http://localhost:5175`. A API continua sendo `REACT_APP_URL_API` do host. É preciso estar autenticado no SGP para abrir as rotas.
+Sem a variável, o wrapper também usa `http://localhost:5175`. A API do SGP continua sendo `REACT_APP_URL_API` do host. Para desenvolvimento local com Module Federation, configure `REACT_APP_URL_CALENDARIO_API` no `.env.development` do WebClient; standalone usa `VITE_CALENDARIO_API` do `.env.example`. Em outros ambientes, configure a URL pública correspondente. É preciso estar autenticado no SGP para abrir as rotas.
 
 ### Deploy
 
-O `Dockerfile` gera o `dist` com Node 22 e publica em nginx na porta 8080. Na subida, `startup.sh` preenche `env.js` com `VITE_SGP_API` e `VITE_CALENDARIO_VERSAO`. O nginx libera CORS em `remoteEntry.js` (`configuracoes/default.conf`).
+O `Dockerfile` gera o `dist` com Node 22 e publica em nginx na porta 8080. Na subida, `startup.sh` preenche `env.js` com `VITE_SGP_API`, `VITE_CALENDARIO_API` e `VITE_CALENDARIO_VERSAO`. O nginx libera CORS em `remoteEntry.js` (`configuracoes/default.conf`).
 
 No ambiente do WebClient, defina `REACT_APP_URL_CALENDARIO` com a URL pública deste serviço, sem barra no final. O `docker/startup.sh` do host substitui esse valor nos arquivos JavaScript publicados.
 
@@ -125,9 +125,9 @@ Como fazer:
 
 Homologação e produção do WebClient ainda precisam receber `REACT_APP_URL_CALENDARIO` apontando para o serviço publicado deste repositório. Sem isso, o fallback local é `http://localhost:5175`.
 
-### 3. Trocar a API numa etapa futura
+### 3. Configurar a API nova por ambiente
 
-Não altere os contratos agora. Quando a nova API existir, troque apenas os caminhos em `src/services` e, se a base mudar, a resolução em `src/config.ts` e `src/core/servico/apiSgp.ts`. Os componentes devem continuar chamando os serviços.
+Tipos de calendário e modalidades já usam os endpoints do serviço novo. Configure `VITE_CALENDARIO_API` com a base e a versão correspondentes a cada ambiente (por exemplo, QA: `https://qa-sgp-calendario.sme.prefeitura.sp.gov.br/api/v1/`).
 
 ### 4. Migrar as outras telas de Calendário Escolar
 

@@ -1,4 +1,5 @@
 let urlApiInformadaPeloHost = "";
+let urlApiCalendarioInformadaPeloHost = "";
 
 const urlConfigurada = (
   informadaPeloHost: string,
@@ -15,9 +16,25 @@ export const definirUrlApiSgp = (url?: string) => {
   if (url) urlApiInformadaPeloHost = url.replace(/\/$/, "");
 };
 
+export const definirUrlApiCalendario = (url?: string) => {
+  if (url) urlApiCalendarioInformadaPeloHost = url.replace(/\/$/, "");
+};
+
 export const getSgpApiUrl = (): string =>
   urlConfigurada(
     urlApiInformadaPeloHost,
     globalThis.__ENV__?.VITE_SGP_API,
     import.meta.env.VITE_SGP_API,
   );
+
+export const getCalendarioApiUrl = (): string => {
+  const urlConfiguradaCalendario = urlConfigurada(
+    urlApiCalendarioInformadaPeloHost,
+    globalThis.__ENV__?.VITE_CALENDARIO_API,
+    import.meta.env.VITE_CALENDARIO_API,
+  );
+  if (urlConfiguradaCalendario) return urlConfiguradaCalendario;
+
+  const urlSgp = getSgpApiUrl();
+  return urlSgp ? `${urlSgp}/v1` : "";
+};

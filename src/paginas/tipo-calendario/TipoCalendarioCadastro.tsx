@@ -12,18 +12,17 @@ import { Loader } from "../../componentes/ui/Loader";
 import { SelectCampo } from "../../componentes/ui/SelectCampo";
 import { confirmar, erro, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import {
-  ModalidadeTipoCalendario,
   ROTAS,
   type PermissoesTela,
 } from "../../core/constantes";
 import { definirBreadcrumbManual, verificaSomenteConsulta } from "../../core/sessao";
 import { useRotaCalendario } from "../../core/endereco";
-import { salvarTipoCalendarioMockado } from "../../mocks/tiposCalendarioMockados";
 import { abrangenciaService } from "../../services/abrangenciaService";
 import {
   calendarioService,
   type CadastroTipoCalendario,
   type TipoCalendarioDetalhe,
+  type ModalidadeCalendario,
 } from "../../services/calendarioService";
 import type { RootState } from "../../types/redux";
 
@@ -53,30 +52,23 @@ const valoresVazios: ValoresFormulario = {
   semestre: "",
 };
 
-const opcoesModalidade = [
-  { value: ModalidadeTipoCalendario.FUNDAMENTAL_MEDIO, label: "Fundamental/Médio" },
-  { value: ModalidadeTipoCalendario.EJA, label: "EJA" },
-  { value: ModalidadeTipoCalendario.INFANTIL, label: "Infantil" },
-  { value: ModalidadeTipoCalendario.CELP, label: "CELP" },
-];
-
-const modalidadesComSemestre = new Set<number>([
-  ModalidadeTipoCalendario.EJA,
-  ModalidadeTipoCalendario.CELP,
-]);
-
-const esquemaFormulario = Yup.object({
-  nome: Yup.string().required("Nome obrigatório").max(50, "Máximo 50 caracteres"),
-  anoLetivo: Yup.mixed().required("Ano obrigatório"),
-  modalidade: Yup.string().required("Modalidade obrigatória"),
-  periodo: Yup.mixed().required("Período obrigatório"),
-  situacao: Yup.boolean().required("Situação obrigatória"),
-  semestre: Yup.mixed().when("modalidade", {
-    is: (modalidade: string) => modalidadesComSemestre.has(Number(modalidade)),
-    then: (schema) => schema.required("Semestre obrigatório"),
-    otherwise: (schema) => schema.notRequired(),
-  }),
-});
+const criarEsquemaFormulario = (modalidades: ModalidadeCalendario[]) =>
+  Yup.object({
+    nome: Yup.string().required("Nome obrigatório").max(50, "Máximo 50 caracteres"),
+    anoLetivo: Yup.mixed().required("Ano obrigatório"),
+    modalidade: Yup.string().required("Modalidade obrigatória"),
+    periodo: Yup.mixed().required("Período obrigatório"),
+    situacao: Yup.boolean().required("Situação obrigatória"),
+    semestre: Yup.mixed().when("modalidade", {
+      is: (codigoUuid: string) =>
+        calendarioService.modalidadeExigeSemestre(
+          modalidades.find((modalidade) => modalidade.codigoUuid === codigoUuid)
+            ?.descricao,
+        ),
+      then: (schema) => schema.required("Semestre obrigatório"),
+      otherwise: (schema) => schema.notRequired(),
+    }),
+  });
 
 const erroCampo = (form: FormikProps<ValoresFormulario>, campo: keyof ValoresFormulario) =>
   form.touched[campo] ? form.errors[campo] : undefined;
@@ -111,8 +103,10 @@ const TipoCalendarioCadastro = () => {
   const [somenteConsulta, setSomenteConsulta] = useState(false);
   const [valoresIniciais, setValoresIniciais] = useState(valoresVazios);
   const [anosLetivos, setAnosLetivos] = useState<Array<string | number>>([]);
+  const [modalidades, setModalidades] = useState<ModalidadeCalendario[]>([]);
   const [carregandoDados, setCarregandoDados] = useState(editando);
   const [carregandoAnos, setCarregandoAnos] = useState(false);
+  const [carregandoModalidades, setCarregandoModalidades] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [modoEdicao, setModoEdicao] = useState(false);
   const [possuiEventos, setPossuiEventos] = useState(false);
@@ -157,11 +151,14 @@ const TipoCalendarioCadastro = () => {
         setPossuiEventos(!!data.possuiEventos);
         setAuditoria({
           criadoPor: data.criadoPor,
-          criadoRf: data.criadoRF && data.criadoRF > 0 ? String(data.criadoRF) : "",
+          criadoRf:
+            data.criadoRF && Number(data.criadoRF) > 0
+              ? String(data.criadoRF)
+              : "",
           criadoEm: data.criadoEm,
           alteradoPor: data.alteradoPor,
           alteradoRf:
-            data.alteradoRF && data.alteradoRF > 0
+            data.alteradoRF && Number(data.alteradoRF) > 0
               ? String(data.alteradoRF)
               : "",
           alteradoEm: data.alteradoEm,
@@ -198,18 +195,47 @@ const TipoCalendarioCadastro = () => {
     };
   }, [editando, usuario.logado, usuario.turmaSelecionada?.anoLetivo]);
 
+  useEffect(() => {
+    let ativo = true;
+    setCarregandoModalidades(true);
+    calendarioService
+      .listarModalidades()
+      .then(({ data }) => {
+        if (ativo) setModalidades(data);
+      })
+      .catch((error_) => exibirErrosApi(error_, usuario.logado))
+      .finally(() => {
+        if (ativo) setCarregandoModalidades(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [usuario.logado]);
+
   const anosOptions = useMemo(
     () => anosLetivos.map((ano) => ({ valor: ano, desc: String(ano) })),
     [anosLetivos],
   );
   const modalidadesOptions = useMemo(
-    () => opcoesModalidade.map((opcao) => ({ ...opcao, value: String(opcao.value) })),
-    [],
+    () =>
+      modalidades.map((modalidade) => ({
+        value: modalidade.codigoUuid,
+        label: modalidade.descricao,
+      })),
+    [modalidades],
+  );
+  const esquemaFormulario = useMemo(
+    () => criarEsquemaFormulario(modalidades),
+    [modalidades],
   );
 
   const salvar = async (valores: ValoresFormulario) => {
-    const semestreObrigatorio = modalidadesComSemestre.has(
-      Number(valores.modalidade),
+    const modalidadeSelecionada = modalidades.find(
+      (modalidade) => modalidade.codigoUuid === valores.modalidade,
+    );
+    const semestreObrigatorio = calendarioService.modalidadeExigeSemestre(
+      modalidadeSelecionada?.descricao,
     );
     if (semestreObrigatorio && !valores.semestre) {
       erro("Informe o Semestre");
@@ -228,9 +254,7 @@ const TipoCalendarioCadastro = () => {
 
     setSalvando(true);
     try {
-      // Reative a chamada à API quando a tela deixar de usar dados mockados.
-      // await calendarioService.salvarTipoCalendario(dados);
-      salvarTipoCalendarioMockado(dados);
+      await calendarioService.salvarTipoCalendario(dados);
       sucesso("Suas informações foram salvas com sucesso.");
       navigate(ROTAS.TIPO_CALENDARIO_ESCOLAR);
     } catch (error_) {
@@ -295,8 +319,11 @@ const TipoCalendarioCadastro = () => {
       onSubmit={salvar}
     >
       {(form) => {
-        const semestreObrigatorio = modalidadesComSemestre.has(
-          Number(form.values.modalidade),
+        const modalidadeSelecionada = modalidades.find(
+          (modalidade) => modalidade.codigoUuid === form.values.modalidade,
+        );
+        const semestreObrigatorio = calendarioService.modalidadeExigeSemestre(
+          modalidadeSelecionada?.descricao,
         );
         const textoErro = (campo: keyof ValoresFormulario) => {
           const mensagem = erroCampo(form, campo);
@@ -461,7 +488,12 @@ const TipoCalendarioCadastro = () => {
                       valueOption="value"
                       valueText="label"
                       value={form.values.modalidade}
-                      disabled={camposDesabilitados || possuiEventos}
+                      disabled={
+                        camposDesabilitados ||
+                        possuiEventos ||
+                        carregandoModalidades
+                      }
+                      carregando={carregandoModalidades}
                       onChange={(valor) => {
                         void form.setFieldValue("semestre", "");
                         void form.setFieldValue("periodo", "");
@@ -473,7 +505,11 @@ const TipoCalendarioCadastro = () => {
                         void form.setFieldTouched("modalidade", true, false);
                         if (
                           typeof valor === "string" &&
-                          modalidadesComSemestre.has(Number(valor))
+                          calendarioService.modalidadeExigeSemestre(
+                            modalidades.find(
+                              (modalidade) => modalidade.codigoUuid === valor,
+                            )?.descricao,
+                          )
                         ) {
                           void form.setFieldValue("periodo", 2);
                         }

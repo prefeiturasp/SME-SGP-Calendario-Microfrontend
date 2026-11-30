@@ -2,11 +2,13 @@
 
 interface ImportMetaEnv {
   readonly VITE_SGP_API?: string;
+  readonly VITE_CALENDARIO_API?: string;
   readonly VITE_CALENDARIO_VERSAO?: string;
 }
 
 interface EnvCalendario {
   VITE_SGP_API?: string;
+  VITE_CALENDARIO_API?: string;
   VITE_CALENDARIO_VERSAO?: string;
 }
 

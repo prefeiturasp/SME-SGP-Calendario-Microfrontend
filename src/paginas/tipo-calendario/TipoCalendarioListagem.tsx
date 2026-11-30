@@ -6,17 +6,16 @@ import { useNavigate } from "react-router-dom";
 import BotaoExcluirPadrao from "../../componentes/ui/BotaoExcluirPadrao";
 import { Botao, BotaoVoltar } from "../../componentes/ui/Botao";
 import { Cabecalho } from "../../componentes/ui/Cabecalho";
-import { confirmar, sucesso } from "../../core/config/alertas";
+import { confirmar, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import { ROTAS, URL_HOME } from "../../core/constantes";
-import {
-  obterTiposCalendarioMockados,
-  removerTiposCalendarioMockados,
-  type TipoCalendarioMockado,
-} from "../../mocks/tiposCalendarioMockados";
 import { verificaSomenteConsulta } from "../../core/sessao";
+import {
+  calendarioService,
+  type TipoCalendarioDetalhe,
+} from "../../services/calendarioService";
 import type { RootState } from "../../types/redux";
 
-const colunas: ColumnsType<TipoCalendarioMockado> = [
+const colunas: ColumnsType<TipoCalendarioDetalhe> = [
   {
     title: "Nome do tipo de calendário",
     dataIndex: "nome",
@@ -40,15 +39,32 @@ const TipoCalendarioListagem = () => {
     Array<string | number>
   >([]);
   const [listaTiposCalendarioEscolar, setListaTiposCalendarioEscolar] =
-    useState<TipoCalendarioMockado[]>([]);
+    useState<TipoCalendarioDetalhe[]>([]);
   const [carregando, setCarregando] = useState(false);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [tamanhoPagina, setTamanhoPagina] = useState(10);
+  const [totalItens, setTotalItens] = useState(0);
 
-  const onFiltrar = useCallback(() => {
-    setIdTiposSelecionados([]);
+  const onFiltrar = useCallback(async (
+    pagina = paginaAtual,
+    tamanho = tamanhoPagina,
+  ) => {
     setCarregando(true);
-    setListaTiposCalendarioEscolar(obterTiposCalendarioMockados());
-    setCarregando(false);
-  }, []);
+    try {
+      const resposta = await calendarioService.listarTiposCalendario(
+        pagina,
+        tamanho,
+      );
+      setListaTiposCalendarioEscolar(resposta.data.itens);
+      setTotalItens(resposta.data.totalItens);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
+      setListaTiposCalendarioEscolar([]);
+      setTotalItens(0);
+    } finally {
+      setCarregando(false);
+    }
+  }, [paginaAtual, tamanhoPagina, usuario.logado]);
 
   useEffect(() => {
     onFiltrar();
@@ -60,7 +76,7 @@ const TipoCalendarioListagem = () => {
 
   const onClickExcluir = async () => {
     const listaParaExcluir = listaTiposCalendarioEscolar.filter((tipo) =>
-      idTiposSelecionados.some((id) => Number(id) === Number(tipo.id)),
+      idTiposSelecionados.some((id) => String(id) === String(tipo.id)),
     );
     const listaNomeExcluir = listaParaExcluir
       .map((item) => item.nome)
@@ -77,17 +93,20 @@ const TipoCalendarioListagem = () => {
     );
     if (!confirmado) return;
 
-    removerTiposCalendarioMockados(idTiposSelecionados);
-    sucesso(
-      `${
-        idTiposSelecionados.length > 1 ? "Tipos" : "Tipo"
-      } de calendário excluído com sucesso.`,
-    );
-    const idsExcluidos = new Set(idTiposSelecionados.map(Number));
-    setListaTiposCalendarioEscolar((lista) =>
-      lista.filter((tipo) => !idsExcluidos.has(Number(tipo.id))),
-    );
-    setIdTiposSelecionados([]);
+    try {
+      await calendarioService.excluirTiposCalendario(idTiposSelecionados);
+      sucesso(
+        `${
+          idTiposSelecionados.length > 1 ? "Tipos" : "Tipo"
+        } de calendário excluído com sucesso.`,
+      );
+      setIdTiposSelecionados([]);
+      setPaginaAtual(1);
+      if (paginaAtual === 1) await onFiltrar(1, tamanhoPagina);
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
+      await onFiltrar();
+    }
   };
 
   return (
@@ -117,7 +136,7 @@ const TipoCalendarioListagem = () => {
         </Row>
       </Cabecalho>
       <div className="calendario-card">
-        <Table<TipoCalendarioMockado>
+        <Table<TipoCalendarioDetalhe>
           id="lista-tipo-calendario"
           rowKey="id"
           bordered
@@ -136,6 +155,11 @@ const TipoCalendarioListagem = () => {
                 ),
               ),
           }}
+          onChange={(paginacao) => {
+            setIdTiposSelecionados([]);
+            setPaginaAtual(paginacao.current || 1);
+            setTamanhoPagina(paginacao.pageSize || tamanhoPagina);
+          }}
           onRow={(tipo) => ({
             onClick: (evento) => {
               const alvo = evento.target;
@@ -150,7 +174,13 @@ const TipoCalendarioListagem = () => {
               );
             },
           })}
-          pagination={{ locale: { items_per_page: "" } }}
+          pagination={{
+            current: paginaAtual,
+            pageSize: tamanhoPagina,
+            total: totalItens,
+            showSizeChanger: true,
+            locale: { items_per_page: "" },
+          }}
         />
       </div>
     </>

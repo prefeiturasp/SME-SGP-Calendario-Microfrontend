@@ -4,10 +4,6 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
-import {
-  obterTiposCalendarioMockados,
-  reinicializarTiposCalendarioMockados,
-} from "../../mocks/tiposCalendarioMockados";
 import TipoCalendarioListagem from "./TipoCalendarioListagem";
 
 const mocks = vi.hoisted(() => ({
@@ -33,14 +29,14 @@ vi.mock("../../core/config/alertas", () => ({
 
 const tipos = [
   {
-    id: 1,
+    id: "uuid-1",
     descricao: "Calendário anual",
     nome: "Calendário anual",
     anoLetivo: 2026,
     descricaoPeriodo: "Anual",
   },
   {
-    id: 2,
+    id: "uuid-2",
     descricao: "Calendário semestral",
     nome: "Calendário semestral",
     anoLetivo: 2026,
@@ -86,8 +82,9 @@ const renderizar = (permissoes = permissoesCompletas) => {
 describe("TipoCalendarioListagem", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    reinicializarTiposCalendarioMockados();
-    mocks.listarTiposCalendario.mockResolvedValue({ data: tipos });
+    mocks.listarTiposCalendario.mockResolvedValue({
+      data: { itens: tipos, totalItens: 2, paginaAtual: 1, tamanhoPagina: 10 },
+    });
     mocks.excluirTiposCalendario.mockResolvedValue({});
     mocks.confirmar.mockResolvedValue(true);
   });
@@ -97,7 +94,7 @@ describe("TipoCalendarioListagem", () => {
 
     expect(await screen.findByText("Calendário anual")).toBeTruthy();
     expect(screen.getByText("Calendário semestral")).toBeTruthy();
-    expect(mocks.listarTiposCalendario).not.toHaveBeenCalled();
+    expect(mocks.listarTiposCalendario).toHaveBeenCalledWith(1, 10);
   });
 
   it("navega para edição ao clicar em uma linha", async () => {
@@ -106,7 +103,7 @@ describe("TipoCalendarioListagem", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("localizacao").textContent).toBe(
-        `${ROTAS.TIPO_CALENDARIO_ESCOLAR}/editar/1`,
+        `${ROTAS.TIPO_CALENDARIO_ESCOLAR}/editar/uuid-1`,
       );
     });
   });
@@ -158,7 +155,14 @@ describe("TipoCalendarioListagem", () => {
     ).toBe(true);
   });
 
-  it("confirma a exclusão, remove os itens selecionados e atualiza a lista", async () => {
+  it("confirma a exclusão e atualiza a lista consultando novamente a API", async () => {
+    mocks.listarTiposCalendario
+      .mockResolvedValueOnce({
+        data: { itens: tipos, totalItens: 2, paginaAtual: 1, tamanhoPagina: 10 },
+      })
+      .mockResolvedValueOnce({
+        data: { itens: [tipos[1]], totalItens: 1, paginaAtual: 1, tamanhoPagina: 10 },
+      });
     renderizar();
     const linha = (await screen.findByText("Calendário anual")).closest("tr");
     expect(linha).toBeTruthy();
@@ -173,16 +177,14 @@ describe("TipoCalendarioListagem", () => {
         "Excluir",
         "Cancelar",
       );
-      expect(mocks.excluirTiposCalendario).not.toHaveBeenCalled();
+      expect(mocks.excluirTiposCalendario).toHaveBeenCalledWith(["uuid-1"]);
       expect(mocks.sucesso).toHaveBeenCalledWith(
         "Tipo de calendário excluído com sucesso.",
       );
-      expect(mocks.listarTiposCalendario).not.toHaveBeenCalled();
+      expect(mocks.listarTiposCalendario).toHaveBeenCalledTimes(2);
     });
     expect(screen.queryByText("Calendário anual")).toBeNull();
-    expect(obterTiposCalendarioMockados()).not.toContainEqual(
-      expect.objectContaining({ id: 1 }),
-    );
+    expect(screen.getByText("Calendário semestral")).toBeTruthy();
   });
 
   it("usa as mensagens no plural ao excluir vários tipos", async () => {
@@ -205,7 +207,10 @@ describe("TipoCalendarioListagem", () => {
         "Excluir",
         "Cancelar",
       );
-      expect(mocks.excluirTiposCalendario).not.toHaveBeenCalled();
+      expect(mocks.excluirTiposCalendario).toHaveBeenCalledWith([
+        "uuid-1",
+        "uuid-2",
+      ]);
       expect(mocks.sucesso).toHaveBeenCalledWith(
         "Tipos de calendário excluído com sucesso.",
       );
@@ -224,10 +229,11 @@ describe("TipoCalendarioListagem", () => {
       expect(mocks.confirmar).toHaveBeenCalledOnce();
     });
     expect(mocks.excluirTiposCalendario).not.toHaveBeenCalled();
-    expect(mocks.listarTiposCalendario).not.toHaveBeenCalled();
   });
 
-  it("remove da lista mockada sem chamar a API", async () => {
+  it("exibe erros quando a exclusão falha", async () => {
+    const falha = new Error("Falha na exclusão");
+    mocks.excluirTiposCalendario.mockRejectedValueOnce(falha);
     renderizar();
     const linha = (await screen.findByText("Calendário anual")).closest("tr");
     expect(linha).toBeTruthy();
@@ -235,10 +241,7 @@ describe("TipoCalendarioListagem", () => {
     fireEvent.click(document.getElementById("SGP_BUTTON_EXCLUIR") as HTMLElement);
 
     await waitFor(() => {
-      expect(mocks.excluirTiposCalendario).not.toHaveBeenCalled();
-      expect(obterTiposCalendarioMockados()).not.toContainEqual(
-        expect.objectContaining({ id: 1 }),
-      );
+      expect(mocks.exibirErrosApi).toHaveBeenCalledWith(falha, true);
     });
   });
 });

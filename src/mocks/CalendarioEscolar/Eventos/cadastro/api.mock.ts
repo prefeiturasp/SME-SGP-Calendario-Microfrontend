@@ -52,7 +52,10 @@ const extrasEmMemoria = new Map<number, Partial<EventoDetalhe>>();
 const detalharCalendario = (id: number): TipoCalendarioDetalhe | null => {
   const base = tiposCalendarioMock.find((item) => item.id === id);
   if (!base) return null;
-  return { ...base, ...(NOMES_CALENDARIO[base.modalidade ?? 1] ?? NOMES_CALENDARIO[1]) };
+  return {
+    ...base,
+    ...(NOMES_CALENDARIO[base.modalidade ?? 1] ?? NOMES_CALENDARIO[1]),
+  };
 };
 
 const tipoCadastroPorDescricao = (descricao: string) =>

@@ -156,7 +156,7 @@ const ReaberturaLista = () => {
     }
   };
 
-  const colunasBimestre = Array.from({ length: ehEjaOuCelp(calendario?.modalidade) ? 2 : 4 }, (_, indice) => ({
+  const colunasBimestre = Array.from({ length: ehEjaOuCelp(calendario?.modalidadeLegada) ? 2 : 4 }, (_, indice) => ({
     title: String(indice + 1),
     dataIndex: "bimestres",
     key: String(indice + 1),

@@ -1,7 +1,12 @@
 import type { TipoCalendario } from "../../../../core/constantes";
 
 // Calendário 1 concentra a massa de eventos; 2 e 4 têm poucos; 3 não tem nenhum.
-export const tiposCalendarioMock: TipoCalendario[] = [
+type TipoCalendarioMock = Omit<TipoCalendario, "id" | "modalidade"> & {
+  id: number;
+  modalidade?: number;
+};
+
+export const tiposCalendarioMock: TipoCalendarioMock[] = [
   {
     id: 1,
     descricao: "2025 - EFM - CALENDÁRIO DE ATIVIDADES - ENS FUND E MEDIO",

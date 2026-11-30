@@ -5,7 +5,7 @@ export type RespostaFonte<T> = { data: T; status: number };
 
 export type ReaberturaDetalhe = {
   id: number;
-  tipoCalendarioId: number;
+  tipoCalendarioId: number | string;
   dreCodigo?: string;
   ueCodigo?: string;
   dataInicio: string;
@@ -30,7 +30,7 @@ export type ListaReabertura = {
 
 export type CadastroReabertura = {
   id?: string | number;
-  tipoCalendarioId?: number;
+  tipoCalendarioId?: number | string;
   dreCodigo: string;
   ueCodigo: string;
   descricao: string;

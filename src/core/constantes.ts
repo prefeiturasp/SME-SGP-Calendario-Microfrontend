@@ -57,12 +57,13 @@ export const Modalidade = {
 } as const;
 
 export type TipoCalendario = {
-  id: number;
+  id: number | string;
   descricao: string;
   nome?: string;
   descricaoPeriodo?: string;
   periodo?: number;
-  modalidade?: number;
+  modalidade?: number | string;
+  modalidadeLegada?: number;
   anoLetivo?: number;
 };
 

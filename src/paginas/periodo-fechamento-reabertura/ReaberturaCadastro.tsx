@@ -98,8 +98,11 @@ const ReaberturaCadastro = () => {
     ? somenteConsulta || !permissoes?.podeIncluir
     : somenteConsulta || !permissoes?.podeAlterar;
   const listaBimestres = useMemo(
-    () => (calendario?.modalidade ? montarListaBimestres(ehEjaOuCelp(calendario.modalidade)) : []),
-    [calendario?.modalidade],
+    () =>
+      calendario?.modalidadeLegada
+        ? montarListaBimestres(ehEjaOuCelp(calendario.modalidadeLegada))
+        : [],
+    [calendario?.modalidadeLegada],
   );
 
   useEffect(() => {

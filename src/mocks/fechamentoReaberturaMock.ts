@@ -19,6 +19,7 @@ const calendarios: TipoCalendario[] = [
     anoLetivo: 2026,
     periodo: 1,
     modalidade: 3,
+    modalidadeLegada: 3,
   },
   {
     id: 2,
@@ -26,6 +27,7 @@ const calendarios: TipoCalendario[] = [
     anoLetivo: 2026,
     periodo: 1,
     modalidade: 1,
+    modalidadeLegada: 1,
   },
   {
     id: 3,
@@ -33,6 +35,7 @@ const calendarios: TipoCalendario[] = [
     anoLetivo: 2026,
     periodo: 2,
     modalidade: 2,
+    modalidadeLegada: 2,
   },
 ];
 

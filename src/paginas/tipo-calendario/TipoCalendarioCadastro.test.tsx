@@ -4,11 +4,14 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTAS } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
-import { obterTiposCalendarioMockados } from "../../mocks/tiposCalendarioMockados";
 import TipoCalendarioCadastro from "./TipoCalendarioCadastro";
 
 const mocks = vi.hoisted(() => ({
   buscarTodosAnosLetivos: vi.fn(),
+  listarModalidades: vi.fn(),
+  modalidadeExigeSemestre: vi.fn((descricao?: string) =>
+    ["EJA", "CELP"].includes(descricao?.trim().toUpperCase() || ""),
+  ),
   obterTipoCalendario: vi.fn(),
   salvarTipoCalendario: vi.fn(),
   excluirTiposCalendario: vi.fn(),
@@ -26,6 +29,8 @@ vi.mock("../../services/abrangenciaService", () => ({
 
 vi.mock("../../services/calendarioService", () => ({
   calendarioService: {
+    listarModalidades: mocks.listarModalidades,
+    modalidadeExigeSemestre: mocks.modalidadeExigeSemestre,
     obterTipoCalendario: mocks.obterTipoCalendario,
     salvarTipoCalendario: mocks.salvarTipoCalendario,
     excluirTiposCalendario: mocks.excluirTiposCalendario,
@@ -87,10 +92,10 @@ const LocalizacaoAtual = () => {
 };
 
 const detalhe = {
-  id: 7,
+  id: "uuid-tipo-7",
   nome: "Calendário vigente",
   anoLetivo: 2026,
-  modalidade: 1,
+  modalidade: "modal-fundamental",
   periodo: 1,
   situacao: true,
   semestre: null,
@@ -131,6 +136,12 @@ describe("TipoCalendarioCadastro", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.buscarTodosAnosLetivos.mockResolvedValue({ data: [2026, 2027] });
+    mocks.listarModalidades.mockResolvedValue({
+      data: [
+        { codigoUuid: "modal-fundamental", descricao: "Fundamental/Médio" },
+        { codigoUuid: "modal-eja", descricao: "EJA" },
+      ],
+    });
     mocks.obterTipoCalendario.mockResolvedValue({ data: detalhe });
     mocks.salvarTipoCalendario.mockResolvedValue({});
     mocks.excluirTiposCalendario.mockResolvedValue({});
@@ -148,20 +159,21 @@ describe("TipoCalendarioCadastro", () => {
       target: { value: "Novo calendário" },
     });
     fireEvent.change(screen.getByLabelText(/Modalidade/), {
-      target: { value: "1" },
+      target: { value: "modal-fundamental" },
     });
     fireEvent.click(screen.getByRole("radio", { name: "Anual" }));
     fireEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
 
     await waitFor(() => {
-      expect(mocks.salvarTipoCalendario).not.toHaveBeenCalled();
-      expect(obterTiposCalendarioMockados()).toContainEqual(
-        expect.objectContaining({
-          nome: "Novo calendário",
-          anoLetivo: 2026,
-          descricaoPeriodo: "Anual",
-        }),
-      );
+      expect(mocks.salvarTipoCalendario).toHaveBeenCalledWith({
+        id: 0,
+        nome: "Novo calendário",
+        anoLetivo: 2026,
+        modalidade: "modal-fundamental",
+        periodo: 1,
+        situacao: true,
+        semestre: null,
+      });
       expect(screen.getByTestId("localizacao").textContent).toBe(
         ROTAS.TIPO_CALENDARIO_ESCOLAR,
       );
@@ -180,14 +192,15 @@ describe("TipoCalendarioCadastro", () => {
     fireEvent.click(screen.getByRole("button", { name: "Alterar" }));
 
     await waitFor(() => {
-      expect(mocks.salvarTipoCalendario).not.toHaveBeenCalled();
-      expect(obterTiposCalendarioMockados()).toContainEqual(
-        expect.objectContaining({
-          id: 7,
-          nome: "Calendário atualizado",
-          anoLetivo: 2026,
-        }),
-      );
+      expect(mocks.salvarTipoCalendario).toHaveBeenCalledWith({
+        id: "7",
+        nome: "Calendário atualizado",
+        anoLetivo: 2026,
+        modalidade: "modal-fundamental",
+        periodo: 1,
+        situacao: true,
+        semestre: null,
+      });
       expect(screen.getByTestId("localizacao").textContent).toBe(
         ROTAS.TIPO_CALENDARIO_ESCOLAR,
       );
@@ -201,11 +214,11 @@ describe("TipoCalendarioCadastro", () => {
       target: { value: "Calendário EJA" },
     });
     fireEvent.change(screen.getByLabelText(/Modalidade/), {
-      target: { value: "2" },
+      target: { value: "modal-eja" },
     });
     await waitFor(() => {
       expect((screen.getByLabelText(/Modalidade/) as HTMLSelectElement).value).toBe(
-        "2",
+        "modal-eja",
       );
       expect(
         (screen.getByRole("radio", { name: "Semestral" }) as HTMLInputElement)
@@ -236,15 +249,15 @@ describe("TipoCalendarioCadastro", () => {
     });
 
     await waitFor(() => {
-      expect(mocks.salvarTipoCalendario).not.toHaveBeenCalled();
-      expect(obterTiposCalendarioMockados()).toContainEqual(
-        expect.objectContaining({
-          nome: "Calendário EJA",
-          modalidade: 2,
-          periodo: 2,
-          descricaoPeriodo: "Semestral",
-        }),
-      );
+      expect(mocks.salvarTipoCalendario).toHaveBeenCalledWith({
+        id: 0,
+        nome: "Calendário EJA",
+        anoLetivo: 2026,
+        modalidade: "modal-eja",
+        periodo: 2,
+        situacao: true,
+        semestre: "1",
+      });
     });
   });
 

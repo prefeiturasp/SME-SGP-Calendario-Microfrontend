@@ -43,7 +43,7 @@ const normalizar = (texto = "") =>
     .trim();
 
 export type FiltroEventos = {
-  tipoCalendarioId?: number;
+  tipoCalendarioId?: number | string;
   dreId?: string;
   ueId?: string; // "" = Todas
   ehTodasDres?: boolean;
@@ -87,7 +87,7 @@ const filtrarEventos =(f: FiltroEventos) => {
   const fim = deMMDDYYYY(f.dataFim);
 
   return eventosEmMemoria
-    .filter((e) => e.tipoCalendarioId === f.tipoCalendarioId)
+    .filter((e) => String(e.tipoCalendarioId) === String(f.tipoCalendarioId))
     .filter((e) => {
       if (f.ehTodasDres && f.ehTodasUes) return true; // SME: tudo do calendário
       if (f.ehTodasUes && f.dreId) return e.dreId === f.dreId || e.dreId === null;
