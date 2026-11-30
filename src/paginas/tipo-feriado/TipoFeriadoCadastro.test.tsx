@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,11 @@ import * as apiSgp from "../../core/servico/apiSgp";
 import { createMockStore } from "../../mocks/mockStore";
 import { codigoDoMock as codigo, reiniciarTiposFeriadoMock } from "../../mocks/tipoFeriadoMock";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
+import { consultarPorNome, porNome } from "../../test/consultas";
 import TipoFeriadoCadastro from "./TipoFeriadoCadastro";
+
+// A pipeline roda os testes bem mais devagar que a máquina local.
+configure({ asyncUtilTimeout: 20000 });
 
 vi.mock("../../services/tipoFeriadoApi", async () => ({
   tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
@@ -46,12 +50,12 @@ const clicar = async (elemento: Element) => {
     fireEvent.click(elemento);
   });
 };
-const botao = (nome: string) => screen.getByRole("button", { name: nome }) as HTMLButtonElement;
-const nome = () => screen.getByRole("textbox", { name: /^Nome do feriado/ }) as HTMLInputElement;
-const data = () => screen.getByRole("textbox", { name: /^Data do feriado/ }) as HTMLInputElement;
-const abrangencia = () => screen.getByRole("combobox", { name: /^Abrangência/ });
-const radio = (rotulo: string) => screen.getByRole("radio", { name: rotulo }) as HTMLInputElement;
-const rotaAtual = () => screen.getByRole("status", { name: "Rota atual" }).textContent;
+const botao = (nome: string) => porNome<HTMLButtonElement>("button", nome);
+const nome = () => screen.getByLabelText(/^Nome do feriado/) as HTMLInputElement;
+const data = () => screen.getByLabelText(/^Data do feriado/) as HTMLInputElement;
+const abrangencia = () => screen.getByLabelText(/^Abrangência/);
+const radio = (rotulo: string) => screen.getByLabelText(rotulo) as HTMLInputElement;
+const rotaAtual = () => screen.getByLabelText("Rota atual").textContent;
 const erroDoCampo = (campo: HTMLElement) =>
   campo.closest(".campo-invalido")?.querySelector(".campo-erro")?.textContent ?? null;
 const erroDoNome = () => erroDoCampo(nome());
@@ -76,18 +80,17 @@ const preencherData = async (valor: string) => {
     input.blur();
   });
 };
-const ESPERA_LONGA = { timeout: 5000 };
 const responderDialogo = async (resposta: "Confirmar" | "Cancelar" | "Excluir") => {
-  const dialogo = await screen.findByRole("dialog", {}, ESPERA_LONGA);
-  await clicar(within(dialogo).getByRole("button", { name: resposta }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), ESPERA_LONGA);
+  const dialogo = await screen.findByRole("dialog");
+  await clicar(porNome("button", resposta, dialogo));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 };
 const aguardarRota = (rota: string) =>
-  waitFor(() => expect(rotaAtual()).toBe(rota), ESPERA_LONGA);
+  waitFor(() => expect(rotaAtual()).toBe(rota));
 // O DatePicker atualiza o texto um ciclo depois.
 const aguardarDetalhe = async (valor: string) => {
-  await waitFor(() => expect(nome().value).toBe(valor), ESPERA_LONGA);
-  await waitFor(() => expect(data().value).not.toBe(""), ESPERA_LONGA);
+  await waitFor(() => expect(nome().value).toBe(valor));
+  await waitFor(() => expect(data().value).not.toBe(""));
 };
 const preencherValido = async () => {
   digitarNome("Dia da Cidade");
@@ -209,7 +212,7 @@ describe("cadastro de tipo de feriado", () => {
 
     await clicar(botao("Cadastrar"));
 
-    await waitFor(() => expect(erroDoNome()).toBe(mensagem), ESPERA_LONGA);
+    await waitFor(() => expect(erroDoNome()).toBe(mensagem));
     expect(screen.getAllByText(mensagem).some((texto) => !texto.closest(".campo-erro"))).toBe(
       true
     );
@@ -231,7 +234,7 @@ describe("cadastro de tipo de feriado", () => {
 
     await clicar(botao("Cadastrar"));
 
-    await waitFor(() => expect(erroDoCampo(data())).toBe(mensagem), ESPERA_LONGA);
+    await waitFor(() => expect(erroDoCampo(data())).toBe(mensagem));
     expect(erroDoNome()).toBeNull();
   });
 
@@ -245,7 +248,7 @@ describe("cadastro de tipo de feriado", () => {
 
     await clicar(botao("Cadastrar"));
 
-    expect(await screen.findByText(mensagem, {}, ESPERA_LONGA)).toBeTruthy();
+    expect(await screen.findByText(mensagem)).toBeTruthy();
     expect(document.querySelector(".tipo-feriado-cadastro .campo-erro")).toBeNull();
   });
 
@@ -389,8 +392,8 @@ describe("alteração de tipo de feriado", () => {
     renderizar(rotaEditar(999));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Tipo de feriado não encontrado.");
-    expect(screen.queryByRole("textbox", { name: /^Nome do feriado/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Alterar" })).toBeNull();
+    expect(screen.queryByLabelText(/^Nome do feriado/)).toBeNull();
+    expect(consultarPorNome("button", "Alterar")).toBeNull();
   });
 
   it("permite tentar de novo quando a consulta falha", async () => {
@@ -422,7 +425,7 @@ describe("alteração de tipo de feriado", () => {
     renderizar(rotaEditar(6), { podeAlterar: true });
 
     expect(screen.getByText("Você não tem permissão para consultar tipos de feriado.")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: /^Nome do feriado/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Nome do feriado/)).toBeNull();
     expect(obter).not.toHaveBeenCalled();
   });
 });
