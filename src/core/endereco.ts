@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ROTAS } from "./constantes";
+import { ehRotaCadastroTipoFeriado } from "./rotas";
 import { semBarraFinal } from "./utils";
 
 export const lerParametros = (pathname: string) => {
@@ -25,6 +26,7 @@ const resolverPeloEndereco = (pathname: string) => {
   return (
     pathname.includes("/calendario-escolar/eventos") ||
     semBarraFinal(pathname) === ROTAS.TIPO_FERIADO ||
+    ehRotaCadastroTipoFeriado(semBarraFinal(pathname)) ||
     pathname.includes("/calendario-escolar/periodos-escolares") ||
     pathname.includes("/calendario-escolar/periodo-fechamento-abertura") ||
     pathname.includes("/calendario-escolar/periodo-fechamento-reabertura") ||

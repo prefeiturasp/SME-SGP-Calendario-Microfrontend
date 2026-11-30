@@ -1,5 +1,6 @@
 import { Modal, notification } from "antd";
 import { getAntdModal, getAntdNotification } from "./antd-static-api";
+import type { OpcoesConfirmacao } from "./antd-static-api";
 
 const exibirAlerta = (tipo: "success" | "error" | "warning", mensagem: string) => {
   const titulos = {
@@ -54,7 +55,8 @@ export const confirmar = (
   textoNegrito = "",
   textoOk?: string,
   textoCancelar?: string,
-  conteudoReactElement?: React.ReactNode
+  conteudoReactElement?: React.ReactNode,
+  opcoes: OpcoesConfirmacao = {}
 ) => {
   const conteudo = conteudoReactElement ?? [texto, textoNegrito].filter(Boolean).join(" ");
   return new Promise<boolean>((resolve) => {
@@ -65,6 +67,7 @@ export const confirmar = (
       cancelText: textoCancelar || "Cancelar",
       onOk: () => resolve(true),
       onCancel: () => resolve(false),
+      ...opcoes,
     };
     const modalApi = getAntdModal();
     if (modalApi?.confirm) {

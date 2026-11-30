@@ -1,9 +1,24 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
 import federation from "@originjs/vite-plugin-federation";
 import path from "node:path";
 
-export default defineConfig({
+// Sem o prefixo VITE_, a chave não entra no bundle.
+const proxyCalendario = (mode: string): Record<string, ProxyOptions> => {
+  const ambiente = loadEnv(mode, process.cwd(), "CALENDARIO_");
+  return {
+    "/api-calendario": {
+      target: ambiente.CALENDARIO_API_URL || "http://127.0.0.1:8010",
+      changeOrigin: true,
+      rewrite: (caminho) => `/api/v1${caminho.slice("/api-calendario".length)}`,
+      ...(ambiente.CALENDARIO_API_KEY
+        ? { headers: { "X-API-Key": ambiente.CALENDARIO_API_KEY } }
+        : {}),
+    },
+  };
+};
+
+export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "~": path.resolve(__dirname, "./src"),
@@ -14,11 +29,13 @@ export default defineConfig({
     port: 5175,
     cors: true,
     strictPort: true,
+    proxy: proxyCalendario(mode),
   },
   preview: {
     port: 5175,
     cors: true,
     strictPort: true,
+    proxy: proxyCalendario(mode),
   },
   plugins: [
     react(),
@@ -63,4 +80,4 @@ export default defineConfig({
     cssCodeSplit: false,
     rollupOptions: {},
   },
-});
+}));

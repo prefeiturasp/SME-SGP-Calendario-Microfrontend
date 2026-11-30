@@ -3,10 +3,10 @@ import type { RefSelectProps } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Botao, BotaoExcluir, BotaoVoltar } from "../../componentes/ui/Botao";
+import { Botao, BotaoVoltar } from "../../componentes/ui/Botao";
+import BotaoExcluirPadrao from "../../componentes/ui/BotaoExcluirPadrao";
 import { Cabecalho } from "../../componentes/ui/Cabecalho";
-import { exibirErrosApi } from "../../core/config/alertas";
-import { getAntdNotification } from "../../core/config/antd-static-api";
+import { confirmar, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import { ROTAS, URL_HOME } from "../../core/constantes";
 import { useDestino } from "../../core/endereco";
 import { verificaSomenteConsulta } from "../../core/sessao";
@@ -20,6 +20,7 @@ import type {
 } from "../../core/tipoFeriado";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
 import type { RootState } from "../../types/redux";
+import { CONFIRMACAO_EXCLUSAO } from "./confirmacao";
 import "./tipo-feriado.css";
 
 const consultaInicial: ConsultaTiposFeriado = {
@@ -30,13 +31,6 @@ const consultaInicial: ConsultaTiposFeriado = {
   tamanhoPagina: 10,
 };
 const paginaVazia: PaginaTiposFeriado = { itens: [], total: 0 };
-const avisarDemonstracao = () =>
-  getAntdNotification()?.warning({
-    message: "Ação demonstrativa",
-    description: "Cadastro, edição e exclusão serão disponibilizados em próximas histórias.",
-    duration: 6,
-    className: "alerta-aviso",
-  });
 
 const TipoFeriadoLista = () => {
   const navigate = useDestino();
@@ -46,9 +40,12 @@ const TipoFeriadoLista = () => {
   const podeAlterar = podeConsultar && !!permissoes?.podeAlterar;
   const [consulta, setConsulta] = useState(consultaInicial);
   const [resposta, setResposta] = useState(paginaVazia);
-  const [selecionadas, setSelecionadas] = useState<number[]>([]);
+  const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [falhou, setFalhou] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const excluindoAgora = useRef(false);
+  const nomesVistos = useRef(new Map<string, string>());
   const abrangenciaRef = useRef<RefSelectProps>(null);
   const tipoRef = useRef<RefSelectProps>(null);
 
@@ -70,7 +67,13 @@ const TipoFeriadoLista = () => {
     tipoFeriadoService
       .listar(consulta)
       .then((dados) => {
-        if (ativo) setResposta(dados);
+        if (!ativo) return;
+        dados.itens.forEach((item) => nomesVistos.current.set(item.id, item.nome));
+        if (!dados.itens.length && dados.total && consulta.pagina > 1) {
+          setConsulta({ ...consulta, pagina: Math.ceil(dados.total / consulta.tamanhoPagina) });
+          return;
+        }
+        setResposta(dados);
       })
       .catch((error_) => {
         if (!ativo) return;
@@ -92,6 +95,46 @@ const TipoFeriadoLista = () => {
     setSelecionadas([]);
     setConsulta((anterior) => ({ ...anterior, ...alteracao, pagina: 1 }));
   };
+  const editar = (id: string) => navigate(`${ROTAS.TIPO_FERIADO}/editar/${id}`);
+  const recarregar = () => setConsulta((anterior) => ({ ...anterior }));
+  const excluirSelecionados = async () => {
+    if (excluindoAgora.current || !selecionadas.length) return;
+    const ids = [...selecionadas];
+    const varios = ids.length > 1;
+    const confirmou = await confirmar(
+      "Excluir tipo de feriado",
+      "",
+      "",
+      "Excluir",
+      "Cancelar",
+      <div>
+        <ul className="tipo-feriado-confirmacao">
+          {ids.map((id) => (
+            <li key={id}>{nomesVistos.current.get(id) ?? "Tipo de feriado selecionado"}</li>
+          ))}
+        </ul>
+        <strong>{`Deseja realmente excluir ${varios ? "estes feriados" : "este feriado"}?`}</strong>
+      </div>,
+      CONFIRMACAO_EXCLUSAO
+    );
+    if (!confirmou) return;
+    excluindoAgora.current = true;
+    setExcluindo(true);
+    try {
+      await tipoFeriadoService.excluir(ids);
+      sucesso(
+        varios ? "Tipos de feriado excluídos com sucesso." : "Tipo de feriado excluído com sucesso."
+      );
+    } catch (error_) {
+      exibirErrosApi(error_, usuario.logado);
+    } finally {
+      // A API não informa quais códigos sumiram.
+      setSelecionadas([]);
+      excluindoAgora.current = false;
+      setExcluindo(false);
+      recarregar();
+    }
+  };
   const dados = podeConsultar ? resposta : paginaVazia;
   const chavesPagina = dados.itens.map((item) => item.id);
   const quantidadeSelecionada = chavesPagina.filter((id) => selecionadas.includes(id)).length;
@@ -107,14 +150,14 @@ const TipoFeriadoLista = () => {
       dataIndex: "nome",
       align: "center",
       width: "60%",
-      render: (nome: string) =>
+      render: (nome: string, item) =>
         podeAlterar ? (
           <button
             type="button"
             className="tipo-feriado-nome"
             onClick={(evento) => {
               evento.stopPropagation();
-              avisarDemonstracao();
+              editar(item.id);
             }}
           >
             {nome}
@@ -131,15 +174,17 @@ const TipoFeriadoLista = () => {
     <div className="calendario-tipo-feriado">
       <Cabecalho pagina="Lista de tipo de feriado">
         <BotaoVoltar onClick={() => navigate(URL_HOME)} />
-        <BotaoExcluir
-          disabled={!podeConsultar || !permissoes?.podeExcluir || !selecionadas.length}
-          onClick={avisarDemonstracao}
+        <BotaoExcluirPadrao
+          disabled={
+            !podeConsultar || !permissoes?.podeExcluir || !selecionadas.length || excluindo
+          }
+          onClick={() => excluirSelecionados()}
         />
         <Botao
           id="SGP_BUTTON_NOVO"
           label="Novo"
           disabled={!podeConsultar || !permissoes?.podeIncluir}
-          onClick={avisarDemonstracao}
+          onClick={() => navigate(`${ROTAS.TIPO_FERIADO}/novo`)}
         />
       </Cabecalho>
       <section className="calendario-card" aria-label="Tipos de feriado" aria-busy={carregando}>
@@ -250,7 +295,7 @@ const TipoFeriadoLista = () => {
             rowSelection={{
               selectedRowKeys: podeConsultar ? selecionadas : [],
               preserveSelectedRowKeys: true,
-              onChange: (chaves) => setSelecionadas(chaves.map(Number)),
+              onChange: (chaves) => setSelecionadas(chaves.map(String)),
               getCheckboxProps: (item) => ({
                 "aria-label": `Selecionar ${item.nome}`,
                 disabled: !podeConsultar,
@@ -268,10 +313,10 @@ const TipoFeriadoLista = () => {
                 />
               ),
             }}
-            onRow={() => ({
+            onRow={(item) => ({
               onClick: (evento) => {
                 if ((evento.target as HTMLElement).closest(".ant-table-selection-column")) return;
-                if (podeAlterar) avisarDemonstracao();
+                if (podeAlterar) editar(item.id);
               },
             })}
             pagination={{

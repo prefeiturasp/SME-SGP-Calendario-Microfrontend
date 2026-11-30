@@ -1,10 +1,12 @@
 import { ROTAS } from "./constantes";
+import { ehCodigoTipoFeriado } from "./tipoFeriado";
 import { semBarraFinal } from "./utils";
 
 export type TelaCalendario =
   | "eventos"
   | "evento-cadastro"
   | "tipo-feriado"
+  | "tipo-feriado-cadastro"
   | "periodos-escolares"
   | "periodo-fechamento-abertura"
   | "periodo-fechamento-reabertura"
@@ -14,10 +16,19 @@ export type TelaCalendario =
   | "tipo-eventos"
   | "tipo-eventos-formulario";
 
+const PREFIXO_EDICAO_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/editar/`;
+
+export const ehRotaCadastroTipoFeriado = (caminho: string) =>
+  caminho === `${ROTAS.TIPO_FERIADO}/novo` ||
+  (caminho.startsWith(PREFIXO_EDICAO_TIPO_FERIADO) &&
+    ehCodigoTipoFeriado(caminho.slice(PREFIXO_EDICAO_TIPO_FERIADO.length)));
+
 export const resolverTela = (pathname: string): TelaCalendario | null => {
   const caminho = semBarraFinal(pathname) || "/";
 
   if (caminho === ROTAS.TIPO_FERIADO) return "tipo-feriado";
+
+  if (ehRotaCadastroTipoFeriado(caminho)) return "tipo-feriado-cadastro";
 
   if (
     caminho === ROTAS.PERIODOS_ESCOLARES ||

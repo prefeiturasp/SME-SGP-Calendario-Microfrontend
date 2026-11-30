@@ -38,3 +38,11 @@ export const getCalendarioApiUrl = (): string => {
   const urlSgp = getSgpApiUrl();
   return urlSgp ? `${urlSgp}/v1` : "";
 };
+
+// O SGP expõe feriados em outro contrato; sem configuração, usa o proxy.
+export const getCalendarioApiUrlOuProxy = (origemDoModulo: string = import.meta.url): string =>
+  urlConfigurada(
+    urlApiCalendarioInformadaPeloHost,
+    globalThis.__ENV__?.VITE_CALENDARIO_API,
+    import.meta.env.VITE_CALENDARIO_API,
+  ) || new URL("/api-calendario", origemDoModulo).href;

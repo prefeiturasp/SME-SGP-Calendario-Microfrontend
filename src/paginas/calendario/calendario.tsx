@@ -17,6 +17,7 @@ import TipoCalendarioCadastro from "../tipo-calendario/TipoCalendarioCadastro";
 import TipoCalendarioListagem from "../tipo-calendario/TipoCalendarioListagem";
 import { TipoEventosListagem } from "../tipo-evento/TipoEventosListagem";
 import { TipoEventosFormulario } from "../tipo-evento-formulario/TipoEventoFormulario";
+import TipoFeriadoCadastro from "../tipo-feriado/TipoFeriadoCadastro";
 import TipoFeriadoLista from "../tipo-feriado/TipoFeriadoLista";
 import type { RootState } from "../../types/redux";
 import "../../estilos.css";
@@ -57,6 +58,9 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
           <EventosCadastro key={`evento-cadastro-${versaoEndereco}`} />
         )}
         {tela === "tipo-feriado" && <TipoFeriadoLista key={`feriados-${versaoEndereco}`} />}
+        {tela === "tipo-feriado-cadastro" && (
+          <TipoFeriadoCadastro key={`feriado-cadastro-${versaoEndereco}`} />
+        )}
         {tela === "periodos-escolares" && (
           <PeriodosEscolares key={`periodos-${versaoEndereco}`} />
         )}

@@ -10,6 +10,8 @@ const App = () => (
     <BrowserRouter>
       <Routes>
         <Route path="/calendario-escolar/tipo-feriado" element={<Calendario />} />
+        <Route path="/calendario-escolar/tipo-feriado/novo" element={<Calendario />} />
+        <Route path="/calendario-escolar/tipo-feriado/editar/:id" element={<Calendario />} />
         <Route path="/calendario-escolar/periodos-escolares" element={<Calendario />} />
         <Route
           path="/calendario-escolar/periodo-fechamento-abertura"

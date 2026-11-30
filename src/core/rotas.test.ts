@@ -3,11 +3,21 @@ import { ROTAS } from "./constantes";
 import { resolverTela } from "./rotas";
 
 describe("resolverTela", () => {
-  it("encaminha somente a listagem de feriados, incluindo a barra final", () => {
+  it("encaminha a listagem de feriados, incluindo a barra final", () => {
     expect(resolverTela("/calendario-escolar/tipo-feriado")).toBe("tipo-feriado");
     expect(resolverTela("/calendario-escolar/tipo-feriado/")).toBe("tipo-feriado");
-    expect(resolverTela("/calendario-escolar/tipo-feriado/novo")).toBeNull();
-    expect(resolverTela("/calendario-escolar/tipo-feriado/editar/1")).toBeNull();
+  });
+  it("encaminha o cadastro e a alteração de feriados somente com o código UUID", () => {
+    const codigo = "5b1f3c2a-8d4e-4f6a-9b7c-1d2e3f4a5b6c";
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/novo`)).toBe("tipo-feriado-cadastro");
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/novo/`)).toBe("tipo-feriado-cadastro");
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar/${codigo}`)).toBe("tipo-feriado-cadastro");
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar/${codigo}/`)).toBe("tipo-feriado-cadastro");
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar/12`)).toBeNull();
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar/abc`)).toBeNull();
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar`)).toBeNull();
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/editar/${codigo}/2`)).toBeNull();
+    expect(resolverTela(`${ROTAS.TIPO_FERIADO}/outra`)).toBeNull();
   });
   it("encaminha as três rotas do calendário e o cadastro da reabertura", () => {
     expect(resolverTela(ROTAS.PERIODOS_ESCOLARES)).toBe("periodos-escolares");
