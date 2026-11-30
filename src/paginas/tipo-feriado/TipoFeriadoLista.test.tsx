@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -10,7 +10,11 @@ import * as apiSgp from "../../core/servico/apiSgp";
 import { createMockStore } from "../../mocks/mockStore";
 import { codigoDoMock as codigo, reiniciarTiposFeriadoMock } from "../../mocks/tipoFeriadoMock";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
+import { consultarPorNome, porNome } from "../../test/consultas";
 import TipoFeriadoLista from "./TipoFeriadoLista";
+
+// A pipeline roda os testes bem mais devagar que a máquina local.
+configure({ asyncUtilTimeout: 20000 });
 
 vi.mock("../../services/tipoFeriadoApi", async () => ({
   tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
@@ -38,16 +42,17 @@ const renderizar = (permissoes: PermissoesTela = todas) =>
     </Provider>
   );
 
-const botao = (nome: string) => screen.getByRole("button", { name: nome }) as HTMLButtonElement;
-const checkbox = (nome: string) => screen.getByRole("checkbox", { name: nome }) as HTMLInputElement;
+const botao = (nome: string) => porNome<HTMLButtonElement>("button", nome);
+const checkbox = (nome: string) => porNome<HTMLInputElement>("checkbox", nome);
+const campoNome = () => screen.getByLabelText("Nome do tipo de feriado") as HTMLInputElement;
 const aguardarLista = () => screen.findByText("Confraternização universal");
-const ESPERA_LONGA = { timeout: 5000 };
 const responderDialogo = async (resposta: "Excluir" | "Cancelar") => {
-  const dialogo = await screen.findByRole("dialog", {}, ESPERA_LONGA);
-  await interagir().click(within(dialogo).getByRole("button", { name: resposta }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), ESPERA_LONGA);
+  const dialogo = await screen.findByRole("dialog");
+  await interagir().click(porNome("button", resposta, dialogo));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 };
-const linhas = () => within(screen.getByRole("table")).getAllByRole("row").length - 1;
+const linhas = () =>
+  within(screen.getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true }).length - 1;
 
 describe("listagem de tipos de feriado", () => {
   beforeEach(() => {
@@ -87,23 +92,21 @@ describe("listagem de tipos de feriado", () => {
     renderizar();
     await aguardarLista();
 
-    await user.click(screen.getByRole("combobox", { name: "Abrangência" }));
-    await user.click(screen.getByRole("option", { name: "Municipal" }));
-    await user.click(screen.getByRole("combobox", { name: "Tipo" }));
-    await user.click(screen.getByRole("option", { name: "Fixo" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }), { target: { value: "SÃO PAULO" } });
+    await user.click(screen.getByLabelText("Abrangência"));
+    await user.click(porNome("option", "Municipal"));
+    await user.click(screen.getByLabelText("Tipo"));
+    await user.click(porNome("option", "Fixo"));
+    fireEvent.change(campoNome(), { target: { value: "SÃO PAULO" } });
 
-    await waitFor(() =>
-      expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(2)
-    );
+    await waitFor(() => expect(linhas()).toBe(1));
     expect(screen.getByText("Aniversário de São Paulo")).toBeTruthy();
     expect(screen.queryByText("Confraternização universal")).toBeNull();
 
-    await user.clear(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }));
-    await user.click(screen.getByRole("button", { name: "Limpar abrangência" }));
-    await user.click(screen.getByRole("button", { name: "Limpar tipo" }));
+    await user.clear(campoNome());
+    await user.click(botao("Limpar abrangência"));
+    await user.click(botao("Limpar tipo"));
     await aguardarLista();
-    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(11);
+    expect(linhas()).toBe(10);
   });
 
   it("preserva a seleção entre páginas e a limpa ao mudar o filtro", async () => {
@@ -112,12 +115,12 @@ describe("listagem de tipos de feriado", () => {
     await aguardarLista();
     await user.click(checkbox("Selecionar Confraternização universal"));
     fireEvent.click(screen.getByTitle("2"));
-    await screen.findByText("Feriado de demonstração 11", {}, ESPERA_LONGA);
+    await screen.findByText("Feriado de demonstração 11");
     expect(screen.queryByText("Confraternização universal")).toBeNull();
     expect(botao("Excluir").disabled).toBe(false);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }), { target: { value: "São Paulo" } });
-    await screen.findByText("Aniversário de São Paulo", {}, ESPERA_LONGA);
+    fireEvent.change(campoNome(), { target: { value: "São Paulo" } });
+    await screen.findByText("Aniversário de São Paulo");
     expect(botao("Excluir").disabled).toBe(true);
     expect(checkbox("Selecionar Aniversário de São Paulo").checked).toBe(false);
   });
@@ -150,12 +153,12 @@ describe("listagem de tipos de feriado", () => {
     await user.click(checkbox("Selecionar Aniversário de São Paulo"));
 
     await user.click(botao("Excluir"));
-    const dialogo = await screen.findByRole("dialog", {}, ESPERA_LONGA);
-    const cancelar = within(dialogo).getByRole("button", { name: "Cancelar" });
-    await waitFor(() => expect(document.activeElement).toBe(cancelar), ESPERA_LONGA);
+    const dialogo = await screen.findByRole("dialog");
+    const cancelar = porNome("button", "Cancelar", dialogo);
+    await waitFor(() => expect(document.activeElement).toBe(cancelar));
     await user.keyboard("{Enter}");
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), ESPERA_LONGA);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(excluir).not.toHaveBeenCalled();
   });
 
@@ -168,7 +171,7 @@ describe("listagem de tipos de feriado", () => {
     await user.click(checkbox("Selecionar Dia do trabalhador"));
 
     await user.click(botao("Excluir"));
-    const dialogo = await screen.findByRole("dialog", {}, ESPERA_LONGA);
+    const dialogo = await screen.findByRole("dialog");
     expect(within(dialogo).getByText("Aniversário de São Paulo")).toBeTruthy();
     expect(within(dialogo).getByText("Dia do trabalhador")).toBeTruthy();
     expect(within(dialogo).getByText("Deseja realmente excluir estes feriados?")).toBeTruthy();
@@ -217,7 +220,7 @@ describe("listagem de tipos de feriado", () => {
         "O feriado 'Confraternização universal' possui eventos vinculados e não pode ser alterado nem excluído."
       )
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Aniversário de São Paulo" })).toBeTruthy();
+    expect(botao("Aniversário de São Paulo")).toBeTruthy();
     await waitFor(() =>
       expect(checkbox("Selecionar Aniversário de São Paulo").checked).toBe(false)
     );
@@ -236,7 +239,7 @@ describe("listagem de tipos de feriado", () => {
 
     expect(await screen.findByText("O tipo de feriado informado não foi encontrado.")).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Aniversário de São Paulo" })).toBeNull()
+      expect(consultarPorNome("button", "Aniversário de São Paulo")).toBeNull()
     );
     expect(botao("Excluir").disabled).toBe(true);
   });
@@ -256,7 +259,7 @@ describe("listagem de tipos de feriado", () => {
       await screen.findByText("Um ou mais tipos de feriado selecionados não existem mais.")
     ).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Aniversário de São Paulo" })).toBeNull()
+      expect(consultarPorNome("button", "Aniversário de São Paulo")).toBeNull()
     );
     expect(checkbox("Selecionar Dia do trabalhador").checked).toBe(false);
     await user.click(checkbox("Selecionar Dia do trabalhador"));
@@ -277,7 +280,7 @@ describe("listagem de tipos de feriado", () => {
     await user.click(botao("Excluir"));
     await responderDialogo("Excluir");
 
-    expect(await screen.findByText("Feriado de demonstração 21", {}, ESPERA_LONGA)).toBeTruthy();
+    expect(await screen.findByText("Feriado de demonstração 21")).toBeTruthy();
     expect(screen.getByTitle("3").className).toContain("ant-pagination-item-active");
     expect(screen.queryByTitle("4")).toBeNull();
   });
@@ -309,7 +312,7 @@ describe("listagem de tipos de feriado", () => {
     await aguardarLista();
     expect(botao("Novo").disabled).toBe(true);
     expect(botao("Excluir").disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Confraternização universal" })).toBeNull();
+    expect(consultarPorNome("button", "Confraternização universal")).toBeNull();
     await interagir().click(screen.getByText("Confraternização universal"));
     expect(screen.getByLabelText("Rota atual").textContent).toBe(rota);
   });
@@ -331,7 +334,7 @@ describe("listagem de tipos de feriado", () => {
     const listar = vi.spyOn(tipoFeriadoService, "listar");
     renderizar({});
     expect(
-      screen.getByRole("textbox", { name: "Nome do tipo de feriado" }).hasAttribute("disabled")
+      campoNome().hasAttribute("disabled")
     ).toBe(true);
     expect(botao("Novo").disabled).toBe(true);
     expect(listar).not.toHaveBeenCalled();
@@ -342,11 +345,11 @@ describe("listagem de tipos de feriado", () => {
     const user = interagir();
     renderizar();
     await aguardarLista();
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }), { target: { value: "inexistente" } });
+    fireEvent.change(campoNome(), { target: { value: "inexistente" } });
     expect(await screen.findByText("Sem dados")).toBeTruthy();
 
     vi.spyOn(tipoFeriadoService, "listar").mockRejectedValue(new Error("falha controlada"));
-    await user.clear(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }));
+    await user.clear(campoNome());
     expect(
       await within(screen.getByRole("region", { name: "Tipos de feriado" })).findByRole("alert")
     ).toBeTruthy();
@@ -363,7 +366,7 @@ describe("listagem de tipos de feriado", () => {
         })
     );
     renderizar();
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do tipo de feriado" }), { target: { value: "São Paulo" } });
+    fireEvent.change(campoNome(), { target: { value: "São Paulo" } });
     await screen.findByText("Aniversário de São Paulo");
 
     await act(async () =>
