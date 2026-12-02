@@ -125,7 +125,7 @@ export const criarFonteApiTiposFeriado = (cliente: ClienteHttp): FonteTiposFeria
   excluir: async (ids) => {
     try {
       if (ids.length === 1) await cliente.delete(`${RECURSO}/${ids[0]}`);
-      else await cliente.post(`${RECURSO}/exclusao-lote`, { codigos_uuid: ids });
+      else await cliente.delete(`${RECURSO}/excluir`, { data: { codigos_uuid: ids } });
     } catch (error_) {
       traduzirErro(error_);
     }

@@ -17,6 +17,9 @@ const dialogo = (page: Page) => page.getByRole("dialog");
 const chamada = (metodo: string) => (requisicao: Request) =>
   requisicao.method() === metodo && requisicao.url().includes(api);
 const resposta = (metodo: string) => (alvo: Response) => chamada(metodo)(alvo.request());
+const chamadaDoLote = (requisicao: Request) =>
+  requisicao.method() === "DELETE" && requisicao.url().includes(`${api}/excluir`);
+const respostaDoLote = (alvo: Response) => chamadaDoLote(alvo.request());
 
 const print = async (page: Page, arquivo: string, outputPath: (nome: string) => string) => {
   await page.waitForFunction(() =>
@@ -283,7 +286,7 @@ test("exclui um pela lista com DELETE", async ({ page, request }, testInfo) => {
   expect(await statusNaApi(request, id)).toBe(404);
 });
 
-test("exclui vários com o POST de lote", async ({ page, request }, testInfo) => {
+test("exclui vários com o DELETE de lote", async ({ page, request }, testInfo) => {
   const prefixo = `Lote ok e2e ${sufixo}`;
   const ids = [
     await criarPelaApi(request, { nome: `${prefixo} A` }),
@@ -295,7 +298,7 @@ test("exclui vários com o POST de lote", async ({ page, request }, testInfo) =>
 
   await page.locator("#SGP_BUTTON_EXCLUIR").click();
   await expect(dialogo(page)).toContainText("Deseja realmente excluir estes feriados?");
-  const envio = page.waitForRequest(chamada("POST"));
+  const envio = page.waitForRequest(chamadaDoLote);
   await dialogo(page).getByRole("button", { name: "Excluir", exact: true }).click();
 
   const { codigos_uuid: enviados } = (await envio).postDataJSON() as { codigos_uuid: string[] };
@@ -317,7 +320,7 @@ test("no lote, o backend recusa o código que sumiu e a tela limpa a seleção",
   expect((await request.delete(`${api}/${sumido}`)).status()).toBe(204);
 
   await page.locator("#SGP_BUTTON_EXCLUIR").click();
-  const recusa = page.waitForResponse(resposta("POST"));
+  const recusa = page.waitForResponse(respostaDoLote);
   await dialogo(page).getByRole("button", { name: "Excluir", exact: true }).click();
 
   expect((await recusa).status()).toBe(409);

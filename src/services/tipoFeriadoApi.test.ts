@@ -128,19 +128,19 @@ describe("gravação pela API de tipos de feriado", () => {
     expect(alterado.nome).toBe("Outro");
   });
 
-  it("exclui um código com DELETE e vários com o POST de lote", async () => {
+  it("exclui um código pelo detalhe e vários com o DELETE de lote", async () => {
     const cliente = criarCliente();
     cliente.delete.mockResolvedValue({ status: 204 });
-    cliente.post.mockResolvedValue({ status: 204 });
     const fonte = criarFonteApiTiposFeriado(cliente);
 
     await fonte.excluir([CODIGO]);
     await fonte.excluir([CODIGO, OUTRO_CODIGO]);
 
     expect(cliente.delete).toHaveBeenCalledWith(`/calendarios/tipos-feriado/${CODIGO}`);
-    expect(cliente.post).toHaveBeenCalledWith("/calendarios/tipos-feriado/exclusao-lote", {
-      codigos_uuid: [CODIGO, OUTRO_CODIGO],
+    expect(cliente.delete).toHaveBeenCalledWith("/calendarios/tipos-feriado/excluir", {
+      data: { codigos_uuid: [CODIGO, OUTRO_CODIGO] },
     });
+    expect(cliente.post).not.toHaveBeenCalled();
   });
 });
 
@@ -169,7 +169,7 @@ describe("erros da API de tipos de feriado", () => {
       "Um ou mais tipos de feriado selecionados não existem mais.",
       "O feriado 'Tiradentes' possui eventos vinculados e não pode ser alterado nem excluído.",
     ];
-    cliente.post.mockRejectedValue(
+    cliente.delete.mockRejectedValue(
       falhaHttp(409, { codigo: "TIPO_FERIADO_EXCLUSAO_NAO_PERMITIDA", mensagens })
     );
 
