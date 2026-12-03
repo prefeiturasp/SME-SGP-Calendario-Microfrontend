@@ -10,7 +10,7 @@ import BotaoExcluirPadrao from "../../componentes/ui/BotaoExcluirPadrao";
 import { Cabecalho } from "../../componentes/ui/Cabecalho";
 import { Loader } from "../../componentes/ui/Loader";
 import { SelectCampo } from "../../componentes/ui/SelectCampo";
-import { confirmar, erro, exibirErrosApi, sucesso } from "../../core/config/alertas";
+import { confirmar, aviso, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import {
   ROTAS,
   type PermissoesTela,
@@ -238,7 +238,7 @@ const TipoCalendarioCadastro = () => {
       modalidadeSelecionada?.descricao,
     );
     if (semestreObrigatorio && !valores.semestre) {
-      erro("Informe o Semestre");
+      aviso("Informe o Semestre");
       return;
     }
 
