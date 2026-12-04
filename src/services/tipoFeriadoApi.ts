@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { getCalendarioApiUrlOuProxy } from "../config";
+import { obterTokenSessao } from "../core/servico/apiSgp";
 import {
   DESCRICOES_ABRANGENCIA,
   DESCRICOES_TIPO,
@@ -135,6 +136,8 @@ export const criarFonteApiTiposFeriado = (cliente: ClienteHttp): FonteTiposFeria
 // O env.js pode carregar depois deste módulo.
 export const configurarRequisicao = (config: InternalAxiosRequestConfig) => {
   config.baseURL = getCalendarioApiUrlOuProxy();
+  const token = obterTokenSessao();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   config.headers.Accept = "application/json";
   return config;
 };
