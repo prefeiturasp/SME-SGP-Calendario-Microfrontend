@@ -1,50 +1,22 @@
 import { useState, useEffect } from 'react';
 
-import { Table } from 'antd';
+import { Table, Tooltip } from 'antd';
 
 import { exibirErrosApi } from '~/core/config/alertas';
 
-import type { Key } from 'antd/lib/table/interface';
-import { type TItemLinha, mockTipoEventos } from '~/mocks/mockTipoEventos';
+import { tipoEventoService, type TFiltrosListarTiposEvento, type TItemTipoEvento } from '~/services/tipoEventoService';
+
+import type { TableRowSelection } from 'antd/es/table/interface';
 
 import './styles.css';
-
-
-type TResponseDataLista = {
-  items: TItemLinha[]
-  totalRegistros: number
-  totalPaginas: number
-}
-
-const filtrarItens = (
-  itens: TItemLinha[],
-  filtro: Record<string, unknown> | null,
-  idsExcluidos: number[],
-) =>
-  itens.filter((item) => {
-    if (idsExcluidos.includes(item.id)) return false;
-    if (filtro?.localOcorrencia && item.localOcorrencia !== filtro.localOcorrencia) return false;
-    if (filtro?.letivo && item.letivo !== filtro.letivo) return false;
-    if (typeof filtro?.descricao === "string" && filtro.descricao) {
-      return item.descricao.toLowerCase().includes(filtro.descricao.toLowerCase());
-    }
-    return true;
-  });
 
 type TListaPaginadaProps = {
   colunas: any[];
   multiSelecao?: boolean;
   onClick?: (item: any, colunaClicada: any) => void;
-  onSelecionarLinhas?: (ids: Array<string | number>) => void;
   selecionarItems?: (itens: any[]) => void;
-  colunaChave: keyof TItemLinha;
-  filtro: Record<string, unknown> | null;
-  filtroEhValido?: boolean;
-  temPaginacao?: boolean;
-  setLista?: (novaLista: any[], listaAtual: any[]) => void;
-  showSizeChanger?: boolean;
-  naoFiltrarQuandoCarregando?: boolean;
-  mapearNovoDto?: (items: any[]) => any[];
+  colunaChave: keyof TItemTipoEvento;
+  filtro?: Omit<TFiltrosListarTiposEvento, 'pagina_atual' | 'tamanho_pagina'>;
   id?: string;
   disabledCheckboxRow?: (item: any) => boolean;
   expandIcon?: any;
@@ -54,40 +26,32 @@ type TListaPaginadaProps = {
   idsMockadosDeletados: number[];
 }
 
-export const ListaPaginada = (props: TListaPaginadaProps) => {
-  const {
-    filtro,
-    colunaChave,
-    colunas,
-    onClick,
-    multiSelecao,
-    onSelecionarLinhas,
-    filtroEhValido = true,
-    temPaginacao = true,
-    showSizeChanger = true,
-    naoFiltrarQuandoCarregando = true,
-    id,
-    disabledCheckboxRow,
-    expandIcon,
-    expandedRowKeys,
-    expandedRowRender,
-    limparDados,
-    mapearNovoDto,
-    setLista = () => { },
-    idsMockadosDeletados = [],
-    selecionarItems = () => { },
-  } = props;
+export const ListaPaginada = ({
+  filtro,
+  colunaChave,
+  colunas,
+  onClick,
+  multiSelecao,
+  id,
+  disabledCheckboxRow,
+  expandIcon,
+  expandedRowKeys,
+  expandedRowRender,
+  limparDados,
+  idsMockadosDeletados = [],
+  selecionarItems = () => { },
+}: TListaPaginadaProps) => {
 
   const [carregando, setCarregando] = useState(false);
   const [total, setTotal] = useState(0);
-  const [linhas, setLinhas] = useState<TItemLinha[]>([]);
+  const [linhas, setLinhas] = useState<TItemTipoEvento[]>([]);
   const [linhasSelecionadas, setLinhasSelecionadas] = useState<number[]>([]);
 
   const paginacaoDefault = {
     defaultPageSize: 10,
     pageSize: 10,
     total: 0,
-    showSizeChanger,
+    showSizeChanger: true,
     pageSizeOptions: ['10', '20', '50', '100'],
     locale: { items_per_page: 'Linhas' },
     current: 1,
@@ -117,18 +81,30 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
 
   const selecionar = (ids: number[]) => {
     setLinhasSelecionadas(ids);
-    if (onSelecionarLinhas) onSelecionarLinhas(ids);
     selecionaItems(ids);
   };
 
-  const selecaoLinha = {
+  const selecaoLinha: TableRowSelection<TItemTipoEvento> = {
     selectedRowKeys: linhasSelecionadas,
-    onChange: (selectedRowKeys: Key[]) => {
+    onChange: (selectedRowKeys) => {
       selecionar(selectedRowKeys as number[]);
     },
-    getCheckboxProps: (record: any) => ({
-      disabled: disabledCheckboxRow ? disabledCheckboxRow(record) : false,
+    getCheckboxProps: (record) => ({
+      disabled: record.local_ocorrencia === 2,
     }),
+    renderCell: (_, record, __, originNode) => {
+      if (record.local_ocorrencia === 2) {
+        return (
+          <Tooltip title="Está associado a evento">
+            <div>
+              {originNode}
+            </div>
+          </Tooltip>
+        );
+      }
+
+      return originNode;
+    },
   };
 
   const selecionarLinha = (linha: any) => {
@@ -144,7 +120,6 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
       selecionadas.push(linha[colunaChave]);
     }
     setLinhasSelecionadas(selecionadas);
-    if (onSelecionarLinhas) onSelecionarLinhas(selecionadas);
     selecionaItems(selecionadas);
   };
 
@@ -154,63 +129,41 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
     }
   };
 
-  const filtrar = () => {
-    if (naoFiltrarQuandoCarregando && carregando) return;
+  const filtrar = async () => {
+    if (carregando) return;
     let statusCode = 0;
     selecionar([]);
     setCarregando(true);
 
-    new Promise<{ data: TResponseDataLista; status: number }>((resolve) => {
-      setTimeout(() => {
-        const filteredItems = filtrarItens(mockTipoEventos, filtro, idsMockadosDeletados);
+    try {
+      const resposta = await tipoEventoService.listar({
+        pagina_atual: paginaAtual.current,
+        tamanho_pagina: paginaAtual.pageSize,
+        descricao: filtro?.descricao as string,
+        local_ocorrencia: filtro?.local_ocorrencia,
+        letivo: filtro?.letivo,
+      });
 
-        const totalRegistros = filteredItems.length;
-        const totalPaginas = Math.ceil(totalRegistros / paginaAtual.pageSize);
-        const startIndex = (paginaAtual.current - 1) * paginaAtual.pageSize;
-        const endIndex = startIndex + paginaAtual.pageSize;
-        const items = filteredItems.slice(startIndex, endIndex);
-
-        resolve({
-          data: {
-            items,
-            totalRegistros,
-            totalPaginas,
-          },
-          status: 200,
-        });
-      }, 1000);
-    })
-      .then((resposta) => {
-        const data = resposta.data;
-        statusCode = resposta.status;
-        setLinhas([]);
-        setTotal(data.totalRegistros);
-        let items = data?.items ?? [];
-        if (items?.length > 0) {
-          if (mapearNovoDto) {
-            items = mapearNovoDto(items);
-          }
-          setLinhas([...items]);
-          if (setLista) {
-            setLista(items, linhas);
-          }
-        } else {
-          setLista([], linhas);
-        }
-      })
-      .catch((e) => {
-        if (statusCode !== 204) {
-          exibirErrosApi(e);
-        }
-      })
-      .finally(() => setCarregando(false));
+      const data = resposta.data;
+      statusCode = resposta.status;
+      setLinhas([]);
+      setTotal(data.total_itens);
+      let items = data?.itens ?? [];
+      setLinhas([...items]);
+    } catch (error_) {
+      if (statusCode !== 200) {
+        exibirErrosApi(error_);
+      }
+    } finally {
+      setCarregando(false);
+    }
   };
 
   useEffect(() => {
-    if (!limparDados && filtroEhValido) {
+    if (!limparDados) {
       filtrar();
     }
-  }, [limparDados, filtroEhValido, paginaAtual]);
+  }, [limparDados, paginaAtual]);
 
   useEffect(() => {
     const novaPagina = { ...paginaAtual };
@@ -244,19 +197,7 @@ export const ListaPaginada = (props: TListaPaginadaProps) => {
             selecionarLinha(row);
           }
         })}
-        pagination={
-          temPaginacao
-            ? {
-              defaultPageSize: paginaAtual.defaultPageSize,
-              pageSize: paginaAtual.pageSize,
-              total,
-              showSizeChanger,
-              pageSizeOptions: ['10', '20', '50', '100'],
-              locale: { items_per_page: '' },
-              current: paginaAtual.current,
-            }
-            : false
-        }
+        pagination={{ ...paginaAtual, total }}
         bordered
         size="middle"
         locale={{ emptyText: 'Sem dados' }}

@@ -10,15 +10,11 @@ import { SelectCampo } from '~/componentes/ui/SelectCampo';
 import { confirmar, sucesso } from '~/core/config/alertas';
 import { verificaSomenteConsulta } from '~/core/sessao';
 import { useNavigate } from 'react-router-dom';
+import { LISTA_LETIVO, LISTA_LOCAL_OCORRENCIA } from "./contants"
 import type { RootState } from '~/types/redux';
+import type { TFiltrosListarTiposEvento, TLetivoTipoEvento, TLocalOcorrenciaTipoEvento } from '~/services/tipoEventoService';
 
-const adiar = (acao: (texto: string) => void, espera: number) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (texto: string) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => acao(texto), espera);
-  };
-};
+const ESPERA_BUSCA_DESCRICAO = 500;
 
 type TTipoEventoSelecionado = {
   id: number;
@@ -32,7 +28,7 @@ export const TipoEventosListagem = () => {
 
   const [tipoEventoSelecionados, setTipoEventoSelecionados] = useState<TTipoEventoSelecionado[]>([]);
   const [idsMockadosDeletados, setIdsMockadosDeletados] = useState<number[]>([]);
-  const [filtro, setFiltro] = useState({});
+  const [filtro, setFiltro] = useState<Omit<TFiltrosListarTiposEvento, 'pagina_atual' | 'tamanho_pagina'>>({});
 
   const clicouBotaoVoltar = () => {
     navigate('/');
@@ -89,20 +85,6 @@ export const TipoEventosListagem = () => {
       navigate(`${ROTAS.TIPO_EVENTOS}/editar/${tipoEvento.id}`);
   };
 
-  const listaLetivo = [
-    { valor: 1, descricao: 'Sim' },
-    { valor: 2, descricao: 'Não' },
-    { valor: 3, descricao: 'Opcional' },
-  ];
-
-  const listaLocalOcorrencia = [
-    { valor: 1, descricao: 'UE' },
-    { valor: 2, descricao: 'DRE' },
-    { valor: 3, descricao: 'SME' },
-    { valor: 4, descricao: 'SME/UE' },
-    { valor: 5, descricao: 'Todos' },
-  ];
-
   const colunas = [
     {
       title: 'Tipo de Evento',
@@ -111,44 +93,47 @@ export const TipoEventosListagem = () => {
     },
     {
       title: 'Local de ocorrência',
-      dataIndex: 'localOcorrencia',
+      dataIndex: 'local_ocorrencia',
       className: 'text-left px-4',
       render: (localOcorrencia: number) =>
-        listaLocalOcorrencia?.filter?.(l => l?.valor === localOcorrencia)[0]
-          ?.descricao,
+        LISTA_LOCAL_OCORRENCIA?.filter?.(l => l?.valor === localOcorrencia)[0]
+          ?.descricao ?? "-",
     },
     {
       title: 'Letivo',
       dataIndex: 'letivo',
       className: 'text-left px-4',
       render: (letivo: number) =>
-        listaLetivo?.filter?.(l => l.valor === letivo)[0]?.descricao,
+        LISTA_LETIVO?.filter?.(l => l.valor === letivo)[0]?.descricao ?? "-",
     },
   ];
 
   const [localOcorrenciaSelecionado, setLocalOcorrenciaSelecionado] =
-    useState<number | null>(null);
+    useState<TLocalOcorrenciaTipoEvento | null>(null);
 
-  const aoSelecionarLocalOcorrencia = (local: number) => {
+  const aoSelecionarLocalOcorrencia = (local: TLocalOcorrenciaTipoEvento) => {
     setLocalOcorrenciaSelecionado(local);
-    setFiltro({ ...filtro, localOcorrencia: local });
+    setFiltro({ ...filtro, local_ocorrencia: local });
   };
 
-  const [letivoSelecionado, setLetivoSelecionado] = useState<number | null>(null);
+  const [letivoSelecionado, setLetivoSelecionado] = useState<TLetivoTipoEvento | null>(null);
 
-  const aoSelecionarLetivo = (letivo: number) => {
+  const aoSelecionarLetivo = (letivo: TLetivoTipoEvento) => {
     setLetivoSelecionado(letivo);
     setFiltro({ ...filtro, letivo });
   };
 
-  const [nomeTipoEvento, setNomeTipoEvento] = useState('');
+  const [descricao, setDescricao] = useState<string>('');
 
-  const aoDigitarNomeTipoEvento = (texto: string) => {
-    adiar((valor) => {
-      setNomeTipoEvento(valor);
-      setFiltro({ ...filtro, descricao: valor });
-    }, 500)(texto);
-  };
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      setFiltro(anterior =>
+        (anterior.descricao ?? '') === descricao ? anterior : { ...anterior, descricao }
+      );
+    }, ESPERA_BUSCA_DESCRICAO);
+
+    return () => clearTimeout(espera);
+  }, [descricao]);
 
   const aoSelecionarItems = (items: TTipoEventoSelecionado[]) => {
     setTipoEventoSelecionados(items);
@@ -187,10 +172,10 @@ export const TipoEventosListagem = () => {
               placeholder="Local de ocorrência"
               valueOption="valor"
               valueText="descricao"
-              lista={listaLocalOcorrencia}
+              lista={LISTA_LOCAL_OCORRENCIA}
               onChange={(e) => {
                 const numberValue = Number(e);
-                aoSelecionarLocalOcorrencia(numberValue);
+                aoSelecionarLocalOcorrencia(numberValue as TLocalOcorrenciaTipoEvento);
               }}
               value={localOcorrenciaSelecionado ? String(localOcorrenciaSelecionado) : ''}
               id='select-local-ocorrencia'
@@ -202,10 +187,10 @@ export const TipoEventosListagem = () => {
               placeholder="Letivo"
               valueOption="valor"
               valueText="descricao"
-              lista={listaLetivo}
+              lista={LISTA_LETIVO}
               onChange={(e) => {
                 const numberValue = Number(e);
-                aoSelecionarLetivo(numberValue)
+                aoSelecionarLetivo(numberValue as TLetivoTipoEvento);
               }}
               value={letivoSelecionado ? String(letivoSelecionado) : ''}
               id='select-letivo'
@@ -217,9 +202,9 @@ export const TipoEventosListagem = () => {
             <input
               className="search-input form-control form-control-lg"
               type="text"
-              placeholder="Buscar..."
-              onChange={(e) => aoDigitarNomeTipoEvento(e.target.value)}
-              value={nomeTipoEvento}
+              placeholder="Buscar por descrição..."
+              onChange={(e) => setDescricao(e.target.value)}
+              value={descricao}
             />
           </div>
         </div>
@@ -227,13 +212,12 @@ export const TipoEventosListagem = () => {
         <div style={{ marginTop: 20 }}>
           <ListaPaginada
             id="lista-tipo-eventos"
-            colunaChave="id"
+            colunaChave="codigo_uuid"
             colunas={colunas}
             filtro={filtro}
             onClick={clicouBotaoEditar}
             multiSelecao
             selecionarItems={aoSelecionarItems}
-            filtroEhValido
             idsMockadosDeletados={idsMockadosDeletados}
           />
         </div>
