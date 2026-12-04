@@ -18,6 +18,8 @@ export const definirSessaoApi = (nova: SessaoApi) => {
   sessao = nova;
 };
 
+export const obterTokenSessao = () => sessao.token;
+
 const serializarValor = (valor: unknown) => {
   if (typeof valor === "string") return valor;
   if (typeof valor === "number") return valor.toString();
