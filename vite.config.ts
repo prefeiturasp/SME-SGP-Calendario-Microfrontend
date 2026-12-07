@@ -3,17 +3,19 @@ import react from "@vitejs/plugin-react";
 import federation from "@originjs/vite-plugin-federation";
 import path from "node:path";
 
-// Sem o prefixo VITE_, a chave não entra no bundle.
+// Sem o prefixo VITE_, a chave e o token não entram no bundle.
 const proxyCalendario = (mode: string): Record<string, ProxyOptions> => {
   const ambiente = loadEnv(mode, process.cwd(), "CALENDARIO_");
+  const headers: Record<string, string> = {};
+  if (ambiente.CALENDARIO_API_KEY) headers["X-API-Key"] = ambiente.CALENDARIO_API_KEY;
+  // O token da store de demonstração não tem assinatura válida para o backend.
+  if (ambiente.CALENDARIO_API_TOKEN) headers.authorization = `Bearer ${ambiente.CALENDARIO_API_TOKEN}`;
   return {
     "/api-calendario": {
       target: ambiente.CALENDARIO_API_URL || "http://127.0.0.1:8010",
       changeOrigin: true,
       rewrite: (caminho) => `/api/v1${caminho.slice("/api-calendario".length)}`,
-      ...(ambiente.CALENDARIO_API_KEY
-        ? { headers: { "X-API-Key": ambiente.CALENDARIO_API_KEY } }
-        : {}),
+      headers,
     },
   };
 };

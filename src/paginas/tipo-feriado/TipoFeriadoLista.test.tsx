@@ -4,13 +4,14 @@ import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AntdAppProvider } from "../../core/config/antd-app-provider";
-import type { PermissoesTela } from "../../core/constantes";
-import type { PaginaTiposFeriado } from "../../core/tipoFeriado";
+import { ROTAS, type PermissoesTela } from "../../core/constantes";
+import { criarRecusaComCodigo, type PaginaTiposFeriado } from "../../core/tipoFeriado";
 import * as apiSgp from "../../core/servico/apiSgp";
 import { createMockStore } from "../../mocks/mockStore";
 import { codigoDoMock as codigo, reiniciarTiposFeriadoMock } from "../../mocks/tipoFeriadoMock";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
 import { consultarPorNome, porNome } from "../../test/consultas";
+import { tokenComPermissoes } from "../../test/token";
 import TipoFeriadoLista from "./TipoFeriadoLista";
 
 // A pipeline roda os testes bem mais devagar que a máquina local.
@@ -23,7 +24,7 @@ vi.mock("../../services/tipoFeriadoApi", async () => ({
 // A interação por CSS é verificada nos testes de navegador.
 const interagir = () => userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
 
-const rota = "/calendario-escolar/tipo-feriado";
+const rota = ROTAS.TIPO_FERIADO;
 const todas = { podeConsultar: true, podeIncluir: true, podeAlterar: true, podeExcluir: true };
 
 const Localizacao = () => <output aria-label="Rota atual">{useLocation().pathname}</output>;
@@ -31,7 +32,9 @@ const Localizacao = () => <output aria-label="Rota atual">{useLocation().pathnam
 const renderizar = (permissoes: PermissoesTela = todas) =>
   render(
     <Provider
-      store={createMockStore({ usuario: { logado: true, permissoes: { [rota]: permissoes } } })}
+      store={createMockStore({
+        usuario: { logado: true, token: tokenComPermissoes(rota, permissoes) },
+      })}
     >
       <MemoryRouter initialEntries={[rota]}>
         <AntdAppProvider>
@@ -338,6 +341,19 @@ describe("listagem de tipos de feriado", () => {
     ).toBe(true);
     expect(botao("Novo").disabled).toBe(true);
     expect(listar).not.toHaveBeenCalled();
+    expect(screen.queryByText("Confraternização universal")).toBeNull();
+  });
+
+  it.each([
+    [401, "NOT_AUTHENTICATED", "As credenciais de autenticação não foram fornecidas."],
+    [403, "PERMISSION_DENIED", "O perfil ativo não tem permissão para esta ação."],
+  ])("mostra a recusa %i do backend sem exibir dados", async (status, codigoErro, mensagem) => {
+    vi.spyOn(tipoFeriadoService, "listar").mockRejectedValue(
+      criarRecusaComCodigo(status, codigoErro, [mensagem])
+    );
+    renderizar();
+
+    expect(await screen.findByText(mensagem)).toBeTruthy();
     expect(screen.queryByText("Confraternização universal")).toBeNull();
   });
 

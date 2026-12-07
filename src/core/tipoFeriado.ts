@@ -153,5 +153,12 @@ export const dataFeriadoParaCampo = (
   return tipo === TIPO_FERIADO_FIXO ? data.year(hoje.year()) : data;
 };
 
-export const ehNaoEncontrado = (falha: unknown) =>
-  (falha as { response?: { status?: number } } | undefined)?.response?.status === 404;
+const statusDaFalha = (falha: unknown) =>
+  (falha as { response?: { status?: number } } | undefined)?.response?.status;
+
+export const ehNaoEncontrado = (falha: unknown) => statusDaFalha(falha) === 404;
+
+export const ehRecusaDeAcesso = (falha: unknown) => {
+  const status = statusDaFalha(falha);
+  return status === 401 || status === 403;
+};

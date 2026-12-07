@@ -12,6 +12,7 @@ import { CampoData } from "../../componentes/ui/CampoData";
 import { CampoTexto } from "../../componentes/ui/CampoTexto";
 import { Loader } from "../../componentes/ui/Loader";
 import { SelectCampo } from "../../componentes/ui/SelectCampo";
+import { useAcesso } from "../../core/acesso/useAcesso";
 import { confirmar, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import { ROTAS } from "../../core/constantes";
 import { paraDia } from "../../core/datas";
@@ -27,6 +28,7 @@ import {
   dataFeriadoParaCampo,
   dataFeriadoParaEnvio,
   ehNaoEncontrado,
+  ehRecusaDeAcesso,
 } from "../../core/tipoFeriado";
 import type {
   AbrangenciaFeriado,
@@ -143,13 +145,13 @@ const TipoFeriadoCadastro = () => {
   const navigate = useDestino();
   const { caminho, id } = useRotaCalendario();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.TIPO_FERIADO];
+  const permissoes = useAcesso(ROTAS.TIPO_FERIADO);
   const idFeriado = id ?? null;
   const novo = idFeriado === null;
-  const podeConsultar = !!permissoes?.podeConsultar;
+  const podeConsultar = permissoes.podeConsultar;
   const semConsulta = !novo && !podeConsultar;
-  const podeSalvar = novo ? !!permissoes?.podeIncluir : podeConsultar && !!permissoes?.podeAlterar;
-  const podeExcluir = !novo && podeConsultar && !!permissoes?.podeExcluir;
+  const podeSalvar = novo ? permissoes.podeIncluir : podeConsultar && permissoes.podeAlterar;
+  const podeExcluir = !novo && podeConsultar && permissoes.podeExcluir;
   const [detalhe, setDetalhe] = useState<TipoFeriadoDetalhe | null>(null);
   const [carga, setCarga] = useState<Carga>(novo ? "pronto" : "carregando");
   const [tentativa, setTentativa] = useState(0);
@@ -176,12 +178,15 @@ const TipoFeriadoCadastro = () => {
         setCarga("pronto");
       })
       .catch((error_) => {
-        if (ativo) setCarga(ehNaoEncontrado(error_) ? "nao-encontrado" : "falha");
+        if (!ativo) return;
+        // Nas recusas de acesso, o motivo vem do backend.
+        if (ehRecusaDeAcesso(error_)) exibirErrosApi(error_, usuario.logado);
+        setCarga(ehNaoEncontrado(error_) ? "nao-encontrado" : "falha");
       });
     return () => {
       ativo = false;
     };
-  }, [idFeriado, podeConsultar, tentativa]);
+  }, [idFeriado, podeConsultar, tentativa, usuario.logado]);
 
   const valoresIniciais = useMemo(
     () => (detalhe ? valoresDoDetalhe(detalhe) : VALORES_NOVO),

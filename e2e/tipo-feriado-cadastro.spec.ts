@@ -92,7 +92,7 @@ test.beforeAll(async ({ request }) => {
 test.beforeEach(async ({ page }) => {
   test.skip(
     !backendDisponivel,
-    "Backend do Calendário fora do ar no proxy /api-calendario: suba o backend e defina CALENDARIO_API_KEY."
+    "Backend do Calendário fora do ar no proxy /api-calendario: suba o backend e defina CALENDARIO_API_TOKEN."
   );
   await page.route(/\/api(?:\/|$)/, (route) => route.abort());
 });
@@ -203,7 +203,7 @@ test("altera pela lista e mostra a auditoria do backend", async ({ page, request
   await expect(page).toHaveURL(`${lista}/editar/${id}`);
   await expect(nome(page)).toHaveValue(nomeFeriado);
   await expect(data(page)).toHaveValue("10/03/2027");
-  await expect(page.getByText(/INSERIDO por Sistema em/)).toBeVisible();
+  await expect(page.getByText(/INSERIDO por .+ em/)).toBeVisible();
   await expect(botao(page, "Alterar")).toBeDisabled();
   await print(page, "06-alteracao-carregada", caminho);
 
@@ -214,7 +214,7 @@ test("altera pela lista e mostra a auditoria do backend", async ({ page, request
   await expect(page.getByText("Tipo de feriado alterado com sucesso.")).toBeVisible();
   await filtrarLista(page, `${nomeFeriado} alterado`);
   await page.getByRole("button", { name: `${nomeFeriado} alterado` }).click();
-  await expect(page.getByText(/ALTERADO por Sistema em/)).toBeVisible();
+  await expect(page.getByText(/ALTERADO por .+ em/)).toBeVisible();
   await print(page, "07-alteracao-auditoria", caminho);
 });
 
