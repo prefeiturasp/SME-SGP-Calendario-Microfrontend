@@ -1,10 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { configure, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCalendarioApiUrl } from "../../config";
+import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
+import { tipoFeriadoService } from "../../services/tipoFeriadoService";
+import { porNome } from "../../test/consultas";
+import { tokenComPermissoes } from "../../test/token";
 import Calendario from "./calendario";
+
+// A pipeline roda os testes bem mais devagar que a máquina local.
+configure({ asyncUtilTimeout: 20000 });
 
 vi.mock("../../services/tipoFeriadoApi", async () => ({
   tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
@@ -53,9 +60,9 @@ vi.mock("../../services/eventoService", () => ({
   },
 }));
 
-const renderizar = (rota: string) =>
+const renderizar = (rota: string, store = createMockStore()) =>
   render(
-    <Provider store={createMockStore()}>
+    <Provider store={store}>
       <MemoryRouter initialEntries={[rota]}>
         <Calendario
           apiUrl="http://localhost:5000/api"
@@ -66,6 +73,13 @@ const renderizar = (rota: string) =>
   );
 
 const CODIGO_TIPO_FERIADO = "00000000-0000-4000-8000-000000000006";
+const ROTA_NOVO_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/novo`;
+const ROTA_ALTERAR_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/editar/${CODIGO_TIPO_FERIADO}`;
+
+const storeComPermissoesDeFeriado = (permissoes: PermissoesTela) =>
+  createMockStore({
+    usuario: { logado: true, token: tokenComPermissoes(ROTAS.TIPO_FERIADO, permissoes) },
+  });
 
 describe("Calendario", () => {
   beforeEach(() => {
@@ -135,5 +149,42 @@ describe("Calendario", () => {
   it("usa a URL da API de calendário informada pelo host", () => {
     renderizar("/calendario-escolar/tipo-feriado");
     expect(getCalendarioApiUrl()).toBe("https://calendario.test/api/v1");
+  });
+});
+
+describe("acesso às telas de tipo de feriado pela URL", () => {
+  afterEach(() => {
+    for (const metodo of ["listar", "obter"] as const) {
+      if (vi.isMockFunction(tipoFeriadoService[metodo]))
+        vi.mocked(tipoFeriadoService[metodo]).mockRestore();
+    }
+  });
+
+  it.each([
+    ["a lista sem consultar", ROTAS.TIPO_FERIADO, { podeIncluir: true, podeAlterar: true }],
+    ["o cadastro sem incluir", ROTA_NOVO_TIPO_FERIADO, { podeConsultar: true, podeAlterar: true }],
+    ["a alteração sem consultar", ROTA_ALTERAR_TIPO_FERIADO, { podeIncluir: true, podeAlterar: true }],
+  ])("bloqueia %s e não busca dados", async (_, rota, permissoes) => {
+    const listar = vi.spyOn(tipoFeriadoService, "listar");
+    const obter = vi.spyOn(tipoFeriadoService, "obter");
+    renderizar(rota, storeComPermissoesDeFeriado(permissoes));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Você não tem acesso a esta funcionalidade!"
+    );
+    expect(porNome("heading", "Acesso negado")).toBeTruthy();
+    expect(listar).not.toHaveBeenCalled();
+    expect(obter).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [ROTAS.TIPO_FERIADO, { podeConsultar: true }, "Lista de tipo de feriado"],
+    [ROTA_NOVO_TIPO_FERIADO, { podeIncluir: true }, "Cadastro de tipo de feriado"],
+    [ROTA_ALTERAR_TIPO_FERIADO, { podeConsultar: true }, "Alteração de tipo de feriado"],
+  ])("libera %s com a permissão exigida pela rota", async (rota, permissoes, titulo) => {
+    renderizar(rota, storeComPermissoesDeFeriado(permissoes));
+
+    await waitFor(() => expect(porNome("heading", titulo)).toBeTruthy());
+    expect(screen.queryByText("Você não tem acesso a esta funcionalidade!")).toBeNull();
   });
 });

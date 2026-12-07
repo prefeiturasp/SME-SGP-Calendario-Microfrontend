@@ -67,7 +67,7 @@ As URLs ficam nos serviços em `src/services`. Os componentes não montam a base
 | `tipoFeriadoApi`              | `GET/POST /calendarios/tipos-feriado`, `GET/PUT/DELETE /calendarios/tipos-feriado/{codigo_uuid}` e `DELETE /calendarios/tipos-feriado/excluir` (lote, com corpo) em `VITE_CALENDARIO_API` |
 | `abrangenciaService`          | `GET /v1/abrangencias/{consideraHistorico}/dres` e `GET /v1/abrangencias/{consideraHistorico}/dres/{dreId}/ues` |
 
-A ordem da base SGP é: prop `apiUrl` do host, depois `window.__ENV__.VITE_SGP_API` (gerado no container), depois `VITE_SGP_API` do `.env`. A API nova do calendário usa a prop `calendarioApiUrl`, depois `window.__ENV__.VITE_CALENDARIO_API` ou `VITE_CALENDARIO_API`; se nenhum valor for configurado, usa a base SGP. O SGP expõe feriados em outro contrato (`v1/calendarios/feriados`); por isso, sem configuração, `tipoFeriadoApi` usa o proxy `/api-calendario` do servidor do Vite, que repassa a `/api/v1` em `CALENDARIO_API_URL` com a `CALENDARIO_API_KEY`.
+A ordem da base SGP é: prop `apiUrl` do host, depois `window.__ENV__.VITE_SGP_API` (gerado no container), depois `VITE_SGP_API` do `.env`. A API nova do calendário usa a prop `calendarioApiUrl`, depois `window.__ENV__.VITE_CALENDARIO_API` ou `VITE_CALENDARIO_API`; se nenhum valor for configurado, usa a base SGP. O SGP expõe feriados em outro contrato (`v1/calendarios/feriados`); por isso, sem configuração, `tipoFeriadoApi` usa o proxy `/api-calendario` do servidor do Vite, que repassa a `/api/v1` em `CALENDARIO_API_URL` com a `CALENDARIO_API_KEY`. Como o backend exige o token do NOVO-SGP, o proxy envia o `CALENDARIO_API_TOKEN` como `Bearer` no lugar do token da sessão, que no MFE isolado não tem assinatura válida.
 
 ### Execução local
 

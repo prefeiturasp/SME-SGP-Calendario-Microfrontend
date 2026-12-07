@@ -1,10 +1,11 @@
 import { configureStore } from "@reduxjs/toolkit";
 import type { RootState } from "../types/redux";
+import { TOKEN_COM_TODAS_AS_PERMISSOES } from "./tokenMock";
 
 const estadoInicial: RootState = {
   usuario: {
     logado: true,
-    token: "token-teste",
+    token: TOKEN_COM_TODAS_AS_PERMISSOES,
     possuiPerfilSme: true,
     possuiPerfilSmeOuDre: true,
     possuiPerfilDre: false,

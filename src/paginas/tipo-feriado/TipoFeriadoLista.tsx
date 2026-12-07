@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { Botao, BotaoVoltar } from "../../componentes/ui/Botao";
 import BotaoExcluirPadrao from "../../componentes/ui/BotaoExcluirPadrao";
 import { Cabecalho } from "../../componentes/ui/Cabecalho";
+import { useAcesso } from "../../core/acesso/useAcesso";
 import { confirmar, exibirErrosApi, sucesso } from "../../core/config/alertas";
 import { ROTAS, URL_HOME } from "../../core/constantes";
 import { useDestino } from "../../core/endereco";
@@ -35,9 +36,9 @@ const paginaVazia: PaginaTiposFeriado = { itens: [], total: 0 };
 const TipoFeriadoLista = () => {
   const navigate = useDestino();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.TIPO_FERIADO];
-  const podeConsultar = !!permissoes?.podeConsultar;
-  const podeAlterar = podeConsultar && !!permissoes?.podeAlterar;
+  const permissoes = useAcesso(ROTAS.TIPO_FERIADO);
+  const podeConsultar = permissoes.podeConsultar;
+  const podeAlterar = podeConsultar && permissoes.podeAlterar;
   const [consulta, setConsulta] = useState(consultaInicial);
   const [resposta, setResposta] = useState(paginaVazia);
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
@@ -176,14 +177,14 @@ const TipoFeriadoLista = () => {
         <BotaoVoltar onClick={() => navigate(URL_HOME)} />
         <BotaoExcluirPadrao
           disabled={
-            !podeConsultar || !permissoes?.podeExcluir || !selecionadas.length || excluindo
+            !podeConsultar || !permissoes.podeExcluir || !selecionadas.length || excluindo
           }
           onClick={() => excluirSelecionados()}
         />
         <Botao
           id="SGP_BUTTON_NOVO"
           label="Novo"
-          disabled={!podeConsultar || !permissoes?.podeIncluir}
+          disabled={!podeConsultar || !permissoes.podeIncluir}
           onClick={() => navigate(`${ROTAS.TIPO_FERIADO}/novo`)}
         />
       </Cabecalho>

@@ -18,6 +18,9 @@ export type TelaCalendario =
 
 const PREFIXO_EDICAO_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/editar/`;
 
+export const ehRotaNovoTipoFeriado = (caminho: string) =>
+  semBarraFinal(caminho) === `${ROTAS.TIPO_FERIADO}/novo`;
+
 export const ehRotaCadastroTipoFeriado = (caminho: string) =>
   caminho === `${ROTAS.TIPO_FERIADO}/novo` ||
   (caminho.startsWith(PREFIXO_EDICAO_TIPO_FERIADO) &&

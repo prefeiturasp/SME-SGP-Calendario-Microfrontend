@@ -3,13 +3,14 @@ import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AntdAppProvider } from "../../core/config/antd-app-provider";
-import type { PermissoesTela } from "../../core/constantes";
+import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { criarRecusaComCodigo, type TipoFeriadoDetalhe } from "../../core/tipoFeriado";
 import * as apiSgp from "../../core/servico/apiSgp";
 import { createMockStore } from "../../mocks/mockStore";
 import { codigoDoMock as codigo, reiniciarTiposFeriadoMock } from "../../mocks/tipoFeriadoMock";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
 import { consultarPorNome, porNome } from "../../test/consultas";
+import { tokenComPermissoes } from "../../test/token";
 import TipoFeriadoCadastro from "./TipoFeriadoCadastro";
 
 // A pipeline roda os testes bem mais devagar que a máquina local.
@@ -19,7 +20,7 @@ vi.mock("../../services/tipoFeriadoApi", async () => ({
   tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
 }));
 
-const rotaLista = "/calendario-escolar/tipo-feriado";
+const rotaLista = ROTAS.TIPO_FERIADO;
 const rotaNovo = `${rotaLista}/novo`;
 const rotaEditar = (numero: number) => `${rotaLista}/editar/${codigo(numero)}`;
 const todas = { podeConsultar: true, podeIncluir: true, podeAlterar: true, podeExcluir: true };
@@ -31,7 +32,9 @@ const Localizacao = () => <output aria-label="Rota atual">{useLocation().pathnam
 const renderizar = (rota = rotaNovo, permissoes: PermissoesTela = todas) =>
   render(
     <Provider
-      store={createMockStore({ usuario: { logado: true, permissoes: { [rotaLista]: permissoes } } })}
+      store={createMockStore({
+        usuario: { logado: true, token: tokenComPermissoes(rotaLista, permissoes) },
+      })}
     >
       <MemoryRouter initialEntries={[rota]}>
         <AntdAppProvider>
@@ -409,6 +412,20 @@ describe("alteração de tipo de feriado", () => {
 
     await aguardarDetalhe("Independência");
     expect(obter).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [401, "NOT_AUTHENTICATED", "As credenciais de autenticação não foram fornecidas."],
+    [403, "PERMISSION_DENIED", "O perfil ativo não tem permissão para esta ação."],
+  ])("mostra a recusa %i do backend sem exibir o tipo de feriado", async (status, codigoErro, mensagem) => {
+    vi.spyOn(tipoFeriadoService, "obter").mockRejectedValue(
+      criarRecusaComCodigo(status, codigoErro, [mensagem])
+    );
+    renderizar(rotaEditar(6));
+
+    expect(await screen.findByText(mensagem)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Nome do feriado/)).toBeNull();
+    expect(consultarPorNome("button", "Alterar")).toBeNull();
   });
 
   it("mostra os dados sem permitir alterar a quem só consulta", async () => {

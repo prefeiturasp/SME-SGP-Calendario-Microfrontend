@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
+import { AcessoNegado } from "../../componentes/ui/AcessoNegado";
 import { definirUrlApiCalendario, definirUrlApiSgp } from "../../config";
+import { useAcesso } from "../../core/acesso/useAcesso";
 import { AntdAppProvider } from "../../core/config/antd-app-provider";
+import { ROTAS } from "../../core/constantes";
 import { caminhoEfetivo } from "../../core/endereco";
-import { resolverTela } from "../../core/rotas";
+import { ehRotaNovoTipoFeriado, resolverTela } from "../../core/rotas";
 import { registrarDispatch } from "../../core/sessao";
 import { definirSessaoApi } from "../../core/servico/apiSgp";
 import EventosCadastro from "../eventos/cadastro/EventosCadastro";
@@ -32,6 +35,7 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
   const usuario = useSelector((state: RootState) => state.usuario);
   const location = useLocation();
   const [versaoEndereco, setVersaoEndereco] = useState(0);
+  const acessoFeriado = useAcesso(ROTAS.TIPO_FERIADO);
 
   useEffect(() => {
     const atualizar = () => setVersaoEndereco((valor) => valor + 1);
@@ -48,7 +52,11 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
   });
   registrarDispatch(dispatch);
 
-  const tela = resolverTela(caminhoEfetivo(location.pathname));
+  const caminho = caminhoEfetivo(location.pathname);
+  const tela = resolverTela(caminho);
+  const telaLiberada =
+    (tela !== "tipo-feriado" && tela !== "tipo-feriado-cadastro") ||
+    (ehRotaNovoTipoFeriado(caminho) ? acessoFeriado.podeIncluir : acessoFeriado.podeConsultar);
 
   return (
     <AntdAppProvider>
@@ -57,8 +65,11 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
         {tela === "evento-cadastro" && (
           <EventosCadastro key={`evento-cadastro-${versaoEndereco}`} />
         )}
-        {tela === "tipo-feriado" && <TipoFeriadoLista key={`feriados-${versaoEndereco}`} />}
-        {tela === "tipo-feriado-cadastro" && (
+        {!telaLiberada && <AcessoNegado />}
+        {telaLiberada && tela === "tipo-feriado" && (
+          <TipoFeriadoLista key={`feriados-${versaoEndereco}`} />
+        )}
+        {telaLiberada && tela === "tipo-feriado-cadastro" && (
           <TipoFeriadoCadastro key={`feriado-cadastro-${versaoEndereco}`} />
         )}
         {tela === "periodos-escolares" && (
