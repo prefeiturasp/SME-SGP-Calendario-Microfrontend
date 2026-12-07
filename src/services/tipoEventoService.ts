@@ -1,5 +1,5 @@
 import { getCalendarioApiUrl } from "~/config";
-import { getSgp } from "~/core/servico/apiSgp";
+import { deleteSgp, getSgp } from "~/core/servico/apiSgp";
 
 export type TLetivoTipoEvento = 1 | 2 | 3
 export type TLocalOcorrenciaTipoEvento = 1 | 2 | 3 | 4 | 5
@@ -56,6 +56,14 @@ export const tipoEventoService = {
             {
                 ...configApiCalendario()
             }
+        );
+    },
+
+    excluir: async ({ codigos_uuid }: { codigos_uuid: string[] }) => {
+        return await deleteSgp<void>(
+            `${DOMINIO_BASE}excluir/`,
+            { codigos_uuid },
+            configApiCalendario(),
         );
     }
 }

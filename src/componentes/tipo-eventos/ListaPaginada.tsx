@@ -18,12 +18,10 @@ type TListaPaginadaProps = {
   colunaChave: keyof TItemTipoEvento;
   filtro?: Omit<TFiltrosListarTiposEvento, 'pagina_atual' | 'tamanho_pagina'>;
   id?: string;
-  disabledCheckboxRow?: (item: any) => boolean;
   expandIcon?: any;
   expandedRowKeys?: Array<string | number>;
   expandedRowRender?: (item: any) => React.ReactNode;
-  limparDados?: boolean;
-  idsMockadosDeletados: number[];
+  atualizarLista?: boolean;
 }
 
 export const ListaPaginada = ({
@@ -33,12 +31,10 @@ export const ListaPaginada = ({
   onClick,
   multiSelecao,
   id,
-  disabledCheckboxRow,
   expandIcon,
   expandedRowKeys,
   expandedRowRender,
-  limparDados,
-  idsMockadosDeletados = [],
+  atualizarLista,
   selecionarItems = () => { },
 }: TListaPaginadaProps) => {
 
@@ -60,16 +56,6 @@ export const ListaPaginada = ({
 
   const [paginaAtual, setPaginaAtual] = useState(paginacaoDefault);
 
-  useEffect(() => {
-    if (limparDados) {
-      setLinhas([]);
-      setCarregando(false);
-      setTotal(0);
-      setLinhasSelecionadas([]);
-      setPaginaAtual({ ...paginacaoDefault });
-    }
-  }, [limparDados]);
-
   const selecionaItems = (selecionadas: number[]) => {
     if (selecionarItems && linhas) {
       const items = linhas.filter(
@@ -84,16 +70,20 @@ export const ListaPaginada = ({
     selecionaItems(ids);
   };
 
+  const linhaBloqueada = (linha: TItemTipoEvento) => {
+    return linha.possui_eventos;
+  }
+
   const selecaoLinha: TableRowSelection<TItemTipoEvento> = {
     selectedRowKeys: linhasSelecionadas,
     onChange: (selectedRowKeys) => {
       selecionar(selectedRowKeys as number[]);
     },
     getCheckboxProps: (record) => ({
-      disabled: record.local_ocorrencia === 2,
+      disabled: linhaBloqueada(record),
     }),
     renderCell: (_, record, __, originNode) => {
-      if (record.local_ocorrencia === 2) {
+      if (linhaBloqueada(record)) {
         return (
           <Tooltip title="Está associado a evento">
             <div>
@@ -107,20 +97,16 @@ export const ListaPaginada = ({
     },
   };
 
-  const selecionarLinha = (linha: any) => {
-    if (disabledCheckboxRow?.(linha)) return;
+  const selecionarLinha = (linha: TItemTipoEvento) => {
+    if (linhaBloqueada(linha)) return;
 
-    let selecionadas = [...linhasSelecionadas];
-    if (selecionadas?.indexOf(linha[colunaChave]) >= 0) {
-      selecionadas.splice(selecionadas.indexOf(linha[colunaChave]), 1);
-    } else if (multiSelecao) {
-      selecionadas.push(linha[colunaChave]);
-    } else {
-      selecionadas = [];
-      selecionadas.push(linha[colunaChave]);
-    }
-    setLinhasSelecionadas(selecionadas);
-    selecionaItems(selecionadas);
+    const chave = linha[colunaChave] as number;
+
+    selecionar(
+      linhasSelecionadas.includes(chave)
+        ? linhasSelecionadas.filter(id => id !== chave)
+        : [...linhasSelecionadas, chave],
+    );
   };
 
   const clicarLinha = (row: any, colunaClicada: any) => {
@@ -130,8 +116,6 @@ export const ListaPaginada = ({
   };
 
   const filtrar = async () => {
-    if (carregando) return;
-    let statusCode = 0;
     selecionar([]);
     setCarregando(true);
 
@@ -145,31 +129,26 @@ export const ListaPaginada = ({
       });
 
       const data = resposta.data;
-      statusCode = resposta.status;
       setLinhas([]);
       setTotal(data.total_itens);
       let items = data?.itens ?? [];
       setLinhas([...items]);
     } catch (error_) {
-      if (statusCode !== 200) {
-        exibirErrosApi(error_);
-      }
+      exibirErrosApi(error_);
     } finally {
       setCarregando(false);
     }
   };
 
   useEffect(() => {
-    if (!limparDados) {
-      filtrar();
-    }
-  }, [limparDados, paginaAtual]);
+    void filtrar();
+  }, [paginaAtual, atualizarLista]);
 
   useEffect(() => {
     const novaPagina = { ...paginaAtual };
     novaPagina.current = 1;
     setPaginaAtual(novaPagina);
-  }, [filtro, idsMockadosDeletados]);
+  }, [filtro]);
 
   const executaPaginacao = (pagina: typeof paginacaoDefault) => {
     const novaPagina = { ...paginaAtual, ...pagina };
@@ -178,6 +157,14 @@ export const ListaPaginada = ({
     }
     setPaginaAtual(novaPagina);
   };
+
+  const onClickRow = (row: TItemTipoEvento, e: React.MouseEvent<HTMLTableRowElement>) => {
+    const alvo = e.target as HTMLElement;
+    const celulaSelecao = alvo.closest('.ant-table-selection-column');
+    if (!celulaSelecao) return clicarLinha(row, e);
+    if (alvo.closest('.ant-checkbox-wrapper')) return;
+    selecionarLinha(row);
+  }
 
   return (
     <div className="table-responsive lista-paginada">
@@ -189,38 +176,23 @@ export const ListaPaginada = ({
         columns={colunas}
         dataSource={linhas}
         onRow={row => ({
-          onClick: (e) => {
-            const alvo = e.target as HTMLElement;
-            const celulaSelecao = alvo.closest('.ant-table-selection-column');
-            if (!celulaSelecao) return clicarLinha(row, e);
-            if (alvo.closest('.ant-checkbox-wrapper')) return;
-            selecionarLinha(row);
-          }
+          onClick: (e) => onClickRow(row, e),
         })}
         pagination={{ ...paginaAtual, total }}
         bordered
         size="middle"
         locale={{ emptyText: 'Sem dados' }}
-        onHeaderRow={() => {
-          return {
-            onClick: colunaClicada => {
-              if (
-                colunaClicada?.currentTarget?.className === 'ant-table-selection-column'
-              ) {
-                const checkboxSelecionarTodos = document
-                  .getElementsByClassName('ant-table-selection')[0]
-                  .getElementsByClassName('ant-checkbox-wrapper')[0]
-                  .getElementsByClassName('ant-checkbox')[0]
-                  .getElementsByClassName('ant-checkbox-input')[0] as HTMLInputElement;
+        onHeaderRow={() => ({
+          onClick: (e) => {
+            const alvo = e.target as HTMLElement;
+            const celula = alvo.closest('.ant-table-selection-column');
+            if (!celula || alvo.closest('.ant-checkbox-wrapper')) return;
 
-                if (checkboxSelecionarTodos) checkboxSelecionarTodos.click();
-              }
-            },
-          };
-        }}
+            celula.querySelector<HTMLInputElement>('.ant-checkbox-input')?.click();
+          },
+        })}
         onChange={(e) => executaPaginacao(e as typeof paginacaoDefault)}
         loading={carregando}
-        // expandIconAsCell={false}
         expandable={{
           expandedRowRender,
           expandIcon,
