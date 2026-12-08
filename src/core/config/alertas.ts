@@ -31,6 +31,10 @@ export const sucesso = (mensagem: string) => exibirAlerta("success", mensagem);
 
 export const erro = (mensagem: string) => exibirAlerta("error", mensagem);
 
+export const aviso = (mensagem: string) => exibirAlerta("warning", mensagem);
+
+const STATUS_REGRA_NEGOCIO = 601;
+
 export const mensagemApi = (dados: unknown, padrao: string) =>
   typeof dados === "string" && dados.trim() ? dados : padrao;
 
@@ -39,11 +43,12 @@ export const exibirErrosApi = (falha: unknown, logado = true) => {
   if (!logado || cancelado?.message === "tokenExpirado") return;
 
   const resposta = falha as {
-    response?: { data?: { mensagens?: string[] } };
+    response?: { status?: number; data?: { mensagens?: string[] } };
   };
   const mensagens = resposta.response?.data?.mensagens;
+  const exibir = resposta.response?.status === STATUS_REGRA_NEGOCIO ? aviso : erro;
   if (mensagens?.length) {
-    mensagens.forEach((mensagem) => erro(mensagem));
+    mensagens.forEach((mensagem) => exibir(mensagem));
     return;
   }
   erro("Ocorreu um erro interno.");

@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   excluirTiposCalendario: vi.fn(),
   confirmar: vi.fn(),
   erro: vi.fn(),
+  aviso: vi.fn(),
   exibirErrosApi: vi.fn(),
   sucesso: vi.fn(),
 }));
@@ -40,6 +41,7 @@ vi.mock("../../services/calendarioService", () => ({
 vi.mock("../../core/config/alertas", () => ({
   confirmar: mocks.confirmar,
   erro: mocks.erro,
+  aviso: mocks.aviso,
   exibirErrosApi: mocks.exibirErrosApi,
   sucesso: mocks.sucesso,
 }));
