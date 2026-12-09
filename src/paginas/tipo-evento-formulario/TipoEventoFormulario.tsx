@@ -282,7 +282,7 @@ export const TipoEventosFormulario = () => {
                               valueText="descricao"
                               lista={LISTA_LOCAL_OCORRENCIA}
                               value={textoDoCampo(form.values.local_ocorrencia)}
-                              erro={form.errors.local_ocorrencia as string | undefined}
+                              erro={form.errors.local_ocorrencia}
                               onChange={(valor) => {
                                 if (typeof valor === "string") alterar("local_ocorrencia", valor);
                               }}
@@ -299,7 +299,7 @@ export const TipoEventosFormulario = () => {
                               valueText="descricao"
                               lista={LISTA_LETIVO}
                               value={textoDoCampo(form.values.letivo)}
-                              erro={form.errors.letivo as string | undefined}
+                              erro={form.errors.letivo}
                               onChange={(valor) => {
                                 if (typeof valor === "string") alterar("letivo", valor);
                               }}
