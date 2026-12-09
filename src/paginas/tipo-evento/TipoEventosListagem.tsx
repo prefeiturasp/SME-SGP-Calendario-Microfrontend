@@ -186,7 +186,7 @@ export const TipoEventosListagem = () => {
       </Cabecalho>
       <section className="calendario-card">
         <div className="row mb-3 w-100 mx-auto">
-          <div className="col-4">
+          <div className="col-4 pl-0">
             <SelectCampo
               placeholder="Local de ocorrência"
               valueOption="valor"
@@ -201,7 +201,7 @@ export const TipoEventosListagem = () => {
               allowClear
             />
           </div>
-          <div className="col-3">
+          <div className="col-3 p-0">
             <SelectCampo
               placeholder="Letivo"
               valueOption="valor"
@@ -216,7 +216,7 @@ export const TipoEventosListagem = () => {
               allowClear
             />
           </div>
-          <div className="col-5 position-relative">
+          <div className="col-5 position-relative pr-0">
             <i className="icone icone-busca fa fa-search fa-lg bg-transparent position-absolute text-center" />
             <input
               className="search-input form-control form-control-lg"
