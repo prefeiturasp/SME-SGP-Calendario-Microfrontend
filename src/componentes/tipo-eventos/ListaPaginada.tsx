@@ -140,15 +140,15 @@ export const ListaPaginada = ({
     }
   };
 
-  useEffect(() => {
-    void filtrar();
-  }, [paginaAtual, atualizarLista]);
+  const [filtroAnterior, setFiltroAnterior] = useState(filtro);
+  if (filtro !== filtroAnterior) {
+    setFiltroAnterior(filtro);
+    setPaginaAtual(p => ({ ...p, current: 1 }));
+  }
 
   useEffect(() => {
-    const novaPagina = { ...paginaAtual };
-    novaPagina.current = 1;
-    setPaginaAtual(novaPagina);
-  }, [filtro]);
+    void filtrar();
+  }, [paginaAtual, filtro, atualizarLista]);
 
   const executaPaginacao = (pagina: typeof paginacaoDefault) => {
     const novaPagina = { ...paginaAtual, ...pagina };
