@@ -50,7 +50,7 @@ const App = () => (
           element={<Calendario />}
         />
         <Route
-          path="/calendario-escolar/tipo-eventos/editar/:id"
+          path="/calendario-escolar/tipo-eventos/editar/:codigo_uuid"
           element={<Calendario />}
         />
         <Route
