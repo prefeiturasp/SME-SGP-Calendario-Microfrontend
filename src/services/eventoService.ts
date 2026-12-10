@@ -30,8 +30,8 @@ const api = () => ({ baseURL: getCalendarioApiUrlOuProxy() });
 const comErroNormalizado = async <T>(chamada: () => Promise<T>) => {
   try {
     return await chamada();
-  } catch (falha) {
-    throw normalizarErroApi(falha);
+  } catch (error_) {
+    throw normalizarErroApi(error_);
   }
 };
 
