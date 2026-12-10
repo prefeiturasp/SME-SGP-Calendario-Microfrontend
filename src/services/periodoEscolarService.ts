@@ -78,23 +78,40 @@ const traduzirErro = (falha: unknown): never => {
   detalhes.forEach((item) => {
     const par = camposPorBimestre[(item.bimestre ?? 0) - 1];
     if (!par) return;
-    const afetados = item.campo === "periodo_inicio" ? [par[0]]
-      : item.campo === "periodo_fim" ? [par[1]] : par;
+    let afetados: readonly string[] = par;
+    if (item.campo === "periodo_inicio") {
+      afetados = [par[0]];
+    } else if (item.campo === "periodo_fim") {
+      afetados = [par[1]];
+    }
     afetados.forEach((campo) => {
       campos[campo] = `${item.codigo || dados.codigo || "VALIDACAO"}: ${item.mensagem}`;
     });
   });
-  const mensagens = dados.mensagens?.length ? dados.mensagens
-    : dados.mensagem ? [dados.mensagem]
-    : detalhes.map((item) => item.mensagem);
-  throw {
+  let mensagens = detalhes.map((item) => item.mensagem);
+  if (dados.mensagens?.length) {
+    mensagens = dados.mensagens;
+  } else if (dados.mensagem) {
+    mensagens = [dados.mensagem];
+  }
+  const mensagensParaExibir = mensagens.length
+    ? mensagens
+    : ["Não foi possível concluir a operação."];
+  const mensagensFormatadas = mensagensParaExibir.map((mensagem) =>
+    dados.codigo ? `${dados.codigo}: ${mensagem}` : mensagem
+  );
+  const erro = new Error(mensagensFormatadas.join("\n"), { cause: falha });
+  Object.assign(erro, {
     campos,
-    response: { ...resposta, data: { ...dados, mensagens: (mensagens.length ? mensagens : ["Não foi possível concluir a operação."])
-      .map((mensagem) => dados.codigo ? `${dados.codigo}: ${mensagem}` : mensagem) } },
-  };
+    response: {
+      ...resposta,
+      data: { ...dados, mensagens: mensagensFormatadas },
+    },
+  });
+  throw erro;
 };
 
-const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+const normalizar = (texto: string) => texto.normalize("NFD").replaceAll(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
 const recurso = (id: number | string) => `/bimestres/calendarios/${encodeURIComponent(String(id))}`;
 
 export const criarFonteApiPeriodosEscolares = (cliente: Cliente): FontePeriodosEscolares => ({
@@ -121,11 +138,11 @@ export const criarFonteApiPeriodosEscolares = (cliente: Cliente): FontePeriodosE
         descricaoPeriodo: item.descricao_periodo,
         modalidade: item.modalidade ?? undefined,
       }));
-    } catch (falha) { return traduzirErro(falha); }
+    } catch (error_) { return traduzirErro(error_); }
   },
   obterPorTipoCalendario: async (id) => {
     try { return paraTela((await cliente.get<BimestresApi>(recurso(id))).data); }
-    catch (falha) { return traduzirErro(falha); }
+    catch (error_) { return traduzirErro(error_); }
   },
   salvar: async (dados) => {
     const corpo = { periodos: dados.periodos.map((item) => ({
@@ -135,7 +152,7 @@ export const criarFonteApiPeriodosEscolares = (cliente: Cliente): FontePeriodosE
     })) };
     const operacao = dados.periodos.some((item) => !!item.id) ? cliente.put.bind(cliente) : cliente.post.bind(cliente);
     try { return paraTela((await operacao<BimestresApi>(recurso(dados.tipoCalendario), corpo)).data); }
-    catch (falha) { return traduzirErro(falha); }
+    catch (error_) { return traduzirErro(error_); }
   },
 });
 

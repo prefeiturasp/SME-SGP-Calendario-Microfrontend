@@ -84,6 +84,61 @@ describe("adaptador real de períodos escolares", () => {
       response: { status, data: { mensagens: ["ACESSO_NEGADO: Acesso negado."] } },
     });
   });
+  it("lança Error preservando a causa, o status HTTP e os detalhes do domínio", async () => {
+    const falha = { response: { status: 400, data: {
+      codigo: "BIMESTRES_INVALIDOS", mensagens: ["Datas sobrepostas."],
+      detalhes: [{ codigo: "SOBREPOSICAO", mensagem: "Datas sobrepostas.", bimestre: 2, campo: "periodo_inicio" }],
+    } } };
+    cliente.put.mockRejectedValue(falha);
+    const resultado = fonte.salvar(cadastro(true));
+
+    await expect(resultado).rejects.toBeInstanceOf(Error);
+    await expect(resultado).rejects.toMatchObject({
+      message: "BIMESTRES_INVALIDOS: Datas sobrepostas.",
+      cause: falha,
+      campos: { segundoBimestreDataInicial: "SOBREPOSICAO: Datas sobrepostas." },
+      response: { status: 400, data: { detalhes: falha.response.data.detalhes } },
+    });
+  });
+  it.each([
+    {
+      dados: { mensagens: ["Primeiro erro.", "Segundo erro."], mensagem: "Mensagem geral." },
+      esperadas: ["Primeiro erro.", "Segundo erro."],
+    },
+    {
+      dados: { mensagens: [], mensagem: "Mensagem geral." },
+      esperadas: ["Mensagem geral."],
+    },
+    {
+      dados: { detalhes: [{ mensagem: "Erro do bimestre." }] },
+      esperadas: ["Erro do bimestre."],
+    },
+    {
+      dados: {},
+      esperadas: ["Não foi possível concluir a operação."],
+    },
+  ])("preserva as mensagens exibidas pela tela: $esperadas", async ({ dados, esperadas }) => {
+    cliente.get.mockRejectedValue({ response: { status: 400, data: dados } });
+    await expect(fonte.obterPorTipoCalendario(uuid)).rejects.toMatchObject({
+      message: esperadas.join("\n"),
+      response: { data: { mensagens: esperadas } },
+    });
+  });
+  it.each([
+    { campo: "periodo_fim", campos: { segundoBimestreDataFinal: "VALIDACAO: Data inválida." } },
+    {
+      campo: "bimestre",
+      campos: {
+        segundoBimestreDataInicial: "VALIDACAO: Data inválida.",
+        segundoBimestreDataFinal: "VALIDACAO: Data inválida.",
+      },
+    },
+  ])("preserva o destaque dos campos para $campo", async ({ campo, campos }) => {
+    cliente.put.mockRejectedValue({ response: { status: 400, data: {
+      detalhes: [{ mensagem: "Data inválida.", bimestre: 2, campo }],
+    } } });
+    await expect(fonte.salvar(cadastro(true))).rejects.toMatchObject({ campos });
+  });
   it("propaga cancelamento e indisponibilidade de rede", async () => {
     const falha = new Error("tokenExpirado");
     cliente.get.mockRejectedValue(falha);
