@@ -2,7 +2,7 @@ import type { TipoCalendario } from "../constantes";
 import { paraDataApi, type ValorData } from "../datas";
 
 export type PeriodoApi = {
-  id: number;
+  id: number | string;
   bimestre: number;
   periodoInicio: string | Date;
   periodoFim: string | Date;
@@ -10,7 +10,7 @@ export type PeriodoApi = {
 
 export type PeriodoEscolarApi = {
   periodos?: PeriodoApi[];
-  tipoCalendario?: number;
+  tipoCalendario?: number | string;
   anoBase?: number;
   criadoEm?: string;
   criadoPor?: string;
@@ -22,12 +22,14 @@ export type PeriodoEscolarApi = {
 
 export type ValoresPeriodo = Record<string, ValorData>;
 
-const chaves = [
+export const camposPorBimestre = [
   ["primeiroBimestreDataInicial", "primeiroBimestreDataFinal"],
   ["segundoBimestreDataInicial", "segundoBimestreDataFinal"],
   ["terceiroBimestreDataInicial", "terceiroBimestreDataFinal"],
   ["quartoBimestreDataInicial", "quartoBimestreDataFinal"],
 ] as const;
+
+const chaves = camposPorBimestre;
 
 export const valoresPorBimestre = (periodo?: PeriodoEscolarApi | null): ValoresPeriodo => {
   const valores: ValoresPeriodo = {};
@@ -64,7 +66,7 @@ export const montarCadastroPeriodo = (
   const periodos = Array.from({ length: quantidade }, (_, indice) => {
     const par = chaves[indice];
     return {
-      id: 0,
+      id: 0 as number | string,
       bimestre: indice + 1,
       periodoInicio: paraDataApi(dados[par[0]]),
       periodoFim: paraDataApi(dados[par[1]]),

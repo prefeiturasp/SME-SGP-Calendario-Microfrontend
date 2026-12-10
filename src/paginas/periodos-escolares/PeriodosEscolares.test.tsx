@@ -17,6 +17,11 @@ import { createMockStore } from "../../mocks/mockStore";
 import { periodoEscolarService } from "../../services/periodoEscolarService";
 import PeriodosEscolares from "./PeriodosEscolares";
 
+vi.mock("../../services/periodoEscolarService", async () => {
+  const { periodoEscolarMock } = await import("../../mocks/periodoEscolarMock");
+  return { periodoEscolarService: { ...periodoEscolarMock } };
+});
+
 const rota = "/calendario-escolar/periodos-escolares";
 const permissoesCompletas = {
   podeConsultar: true,
@@ -127,7 +132,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("cadastro mockado de bimestres", () => {
+describe("formulário de bimestres com fonte de teste", () => {
   it("carrega os quatro bimestres e a auditoria da referência, com edição inicialmente desabilitada", async () => {
     renderizar();
     expect(botao("Cadastrar").disabled).toBe(true);
@@ -171,6 +176,37 @@ describe("cadastro mockado de bimestres", () => {
     expect(data("Início do 2º Bimestre").value).toBe("30/04/2026");
     expect(screen.queryByText(/informações foram editadas/)).toBeNull();
     expect(botao("Alterar").disabled).toBe(false);
+  });
+
+  it("destaca o campo indicado no erro de domínio e mantém as datas para correção", async () => {
+    vi.spyOn(periodoEscolarService, "salvar").mockRejectedValueOnce({
+      campos: { segundoBimestreDataInicial: "SOBREPOSICAO: Datas sobrepostas." },
+      response: { data: { mensagens: ["BIMESTRES_INVALIDOS: Datas sobrepostas."] } },
+    });
+    renderizar();
+    await selecionar(infantil);
+    await preencher("Início do 2º Bimestre", "30/04/2026");
+    await clicar(botao("Alterar"));
+    expect(await screen.findByText("SOBREPOSICAO: Datas sobrepostas.")).toBeTruthy();
+    expect(data("Início do 2º Bimestre").closest(".campo-invalido")).toBeTruthy();
+    expect(data("Início do 2º Bimestre").value).toBe("30/04/2026");
+    expect(await screen.findByText("BIMESTRES_INVALIDOS: Datas sobrepostas.")).toBeTruthy();
+  });
+
+  it("bloqueia cadastro e edição quando a consulta ao backend falha", async () => {
+    const consultar = vi.spyOn(periodoEscolarService, "obterPorTipoCalendario").mockRejectedValue({
+      response: { data: { mensagens: ["PERMISSION_DENIED: Acesso negado."] } },
+    });
+    renderizar();
+    await waitFor(async () => {
+      const campo = screen.getByRole("combobox", { name: /Calendário/ });
+      await act(async () => aoSelecionarCalendario(campo)?.(infantil));
+      expect((campo as HTMLInputElement).value).toBe(infantil);
+      expect(consultar).toHaveBeenCalled();
+    }, { timeout: 15000 });
+    expect(await screen.findByText("PERMISSION_DENIED: Acesso negado.")).toBeTruthy();
+    expect(botao("Cadastrar").disabled).toBe(true);
+    expect(data("Início do 1º Bimestre").disabled).toBe(true);
   });
 
   it("exige as datas antes de chamar o mock de gravação", async () => {
