@@ -2,7 +2,7 @@ import type { FormikProps } from "formik";
 import { useEffect } from "react";
 import { SelectCampo } from "../../../../componentes/ui/SelectCampo";
 import { LocalOcorrencia, OPCAO_TODOS, TipoEventoId } from "../../../../core/constantes";
-import type { TipoEventoCadastro } from "../../../../mocks/CalendarioEscolar/Eventos/cadastro";
+import type { TipoEventoCadastro } from "../../../../types/eventos";
 import { useEventosCadastro, type ValoresEvento } from "../EventosCadastroContext";
 
 const { UE, DRE, SME, SMEUE, TODOS } = LocalOcorrencia;

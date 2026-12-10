@@ -15,10 +15,10 @@ import type {
   MensagemSalvar,
   TipoCalendarioDetalhe,
   TipoEventoCadastro,
-} from "../../../mocks/CalendarioEscolar/Eventos/cadastro";
+} from "../../../types/eventos";
 
 export type ValoresEvento = {
-  id?: number;
+  id?: string;
   tipoCalendarioId: string;
   dreId: string;
   ueId: string;
