@@ -54,6 +54,14 @@ export const exibirErrosApi = (falha: unknown, logado = true) => {
   erro("Ocorreu um erro interno.");
 };
 
+type ResultadoExclusao = { mensagem: string; sucesso: boolean };
+
+export const exibirRecusasDaExclusao = (itens: ResultadoExclusao[] | null | undefined) => {
+  const recusados = (itens ?? []).filter((item) => !item.sucesso);
+  recusados.forEach((item) => erro(item.mensagem));
+  return recusados.length === 0;
+};
+
 export const confirmar = (
   titulo: string,
   texto = "",

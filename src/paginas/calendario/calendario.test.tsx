@@ -188,3 +188,36 @@ describe("acesso às telas de tipo de feriado pela URL", () => {
     expect(screen.queryByText("Você não tem acesso a esta funcionalidade!")).toBeNull();
   });
 });
+
+describe("acesso às telas de eventos pela URL", () => {
+  const storeComPermissoesDeEventos = (permissoes: PermissoesTela) =>
+    createMockStore({
+      usuario: { logado: true, token: tokenComPermissoes(ROTAS.EVENTOS, permissoes) },
+    });
+
+  it.each([
+    ["a lista sem consultar", ROTAS.EVENTOS, { podeIncluir: true }],
+    ["o cadastro sem incluir", `${ROTAS.EVENTOS}/novo/1`, { podeConsultar: true }],
+    ["a alteração sem consultar", `${ROTAS.EVENTOS}/editar/5/1`, { podeIncluir: true }],
+  ])("bloqueia %s", async (_, rota, permissoes) => {
+    renderizar(rota, storeComPermissoesDeEventos(permissoes));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Você não tem acesso a esta funcionalidade!"
+    );
+  });
+
+  it.each([
+    [ROTAS.EVENTOS, { podeConsultar: true }, "Eventos do calendário escolar (Micro frontend)"],
+    [
+      `${ROTAS.EVENTOS}/novo/1`,
+      { podeIncluir: true },
+      "Cadastro de eventos do calendário escolar (Micro frontend)",
+    ],
+  ])("libera %s com a permissão exigida pela rota", async (rota, permissoes, titulo) => {
+    renderizar(rota, storeComPermissoesDeEventos(permissoes));
+
+    await waitFor(() => expect(screen.getByText(titulo)).toBeTruthy());
+    expect(screen.queryByText("Você não tem acesso a esta funcionalidade!")).toBeNull();
+  });
+});

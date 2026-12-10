@@ -1,7 +1,13 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { Botao, BotaoExcluir, BotaoVoltar } from "../../../componentes/ui/Botao";
-import { confirmar, exibirErrosApi, sucesso } from "../../../core/config/alertas";
+import { useAcesso } from "../../../core/acesso/useAcesso";
+import {
+  confirmar,
+  exibirErrosApi,
+  exibirRecusasDaExclusao,
+  sucesso,
+} from "../../../core/config/alertas";
 import { ROTAS } from "../../../core/constantes";
 import { useDestino, useRotaCalendario } from "../../../core/endereco";
 import { definirBreadcrumbManual, verificaSomenteConsulta } from "../../../core/sessao";
@@ -13,7 +19,7 @@ const EventosCadastroBotoesAcao = () => {
   const navigate = useDestino();
   const { id: eventoId, tipoCalendarioId } = useRotaCalendario();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.EVENTOS];
+  const permissoes = useAcesso(ROTAS.EVENTOS);
   const {
     formRef,
     emEdicao,
@@ -81,8 +87,8 @@ const EventosCadastroBotoesAcao = () => {
     if (!confirmou) return;
     setExibirLoader(true);
     try {
-      const resposta = await eventoService.deletar([Number(eventoId)]);
-      if (resposta.status === 200) {
+      const resposta = await eventoService.deletar([String(eventoId)]);
+      if (exibirRecusasDaExclusao(resposta.data)) {
         sucesso("Evento excluído com sucesso");
         navigate(urlLista);
       }
@@ -96,7 +102,7 @@ const EventosCadastroBotoesAcao = () => {
   const desabilitarCadastrar =
     desabilitarCampos ||
     somenteConsulta ||
-    !permissoes?.podeAlterar ||
+    !permissoes.podeAlterar ||
     (!podeAlterarExcluir && !novoRegistro) ||
     !podeAlterarEvento ||
     (!novoRegistro && !emEdicao);
@@ -114,7 +120,7 @@ const EventosCadastroBotoesAcao = () => {
         <BotaoExcluir
           disabled={
             somenteConsulta ||
-            !permissoes?.podeExcluir ||
+            !permissoes.podeExcluir ||
             !podeAlterarEvento ||
             !podeAlterarExcluir
           }

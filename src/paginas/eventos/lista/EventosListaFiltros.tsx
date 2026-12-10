@@ -16,7 +16,7 @@ import {
   type TipoCalendario,
 } from "../../../core/constantes";
 import { ordenarPorNome, type Abrangencia } from "../../../core/regras/reabertura";
-import type { TipoEvento } from "../../../mocks/CalendarioEscolar/Eventos/lista";
+import type { TipoEvento } from "../../../types/eventos";
 import { eventoService } from "../../../services/eventoService";
 import type { RootState } from "../../../types/redux";
 import { useEventosLista } from "./EventosListaContext";

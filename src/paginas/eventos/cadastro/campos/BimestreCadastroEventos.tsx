@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { SelectCampo } from "../../../../componentes/ui/SelectCampo";
 import { comoLista } from "../../../../core/constantes";
 import { onchangeMultiSelect } from "../../../../core/regras/reabertura";
-import type { Bimestre } from "../../../../mocks/CalendarioEscolar/Eventos/cadastro";
+import type { Bimestre } from "../../../../types/eventos";
 import { eventoService } from "../../../../services/eventoService";
 import type { ValoresEvento } from "../EventosCadastroContext";
 

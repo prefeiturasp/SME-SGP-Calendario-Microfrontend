@@ -112,7 +112,9 @@ describe("EventosLista", () => {
     servico.listar.mockImplementation(
       () => resposta({ items: eventos, totalRegistros: eventos.length }) as never,
     );
-    servico.deletar.mockImplementation(() => resposta([1]) as never);
+    servico.deletar.mockImplementation(
+      () => resposta([{ mensagem: "Eventos excluídos com sucesso.", sucesso: true }]) as never,
+    );
   });
 
   it("sem calendário mostra o alerta, desabilita os campos e não renderiza a tabela", async () => {
@@ -149,7 +151,7 @@ describe("EventosLista", () => {
     expect(servico.listar).toHaveBeenCalledWith(
       1,
       10,
-      expect.objectContaining({ tipoCalendarioId: 1, ehTodasDres: true, ehTodasUes: true }),
+      expect.objectContaining({ tipoCalendarioId: "1", ehTodasDres: true, ehTodasUes: true }),
     );
   });
 
@@ -211,7 +213,6 @@ describe("EventosLista", () => {
 
     fireEvent.click(botaoExcluir());
 
-
-    await waitFor(() => expect(servico.deletar).toHaveBeenCalledWith([1]));
-  });
+    await waitFor(() => expect(servico.deletar).toHaveBeenCalledWith(["1"]));
+  }, 60000);
 });

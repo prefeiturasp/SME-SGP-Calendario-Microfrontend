@@ -12,6 +12,7 @@ import { Botao } from "../../../componentes/ui/Botao";
 import { CampoData } from "../../../componentes/ui/CampoData";
 import { CampoTexto } from "../../../componentes/ui/CampoTexto";
 import { SelectCampo } from "../../../componentes/ui/SelectCampo";
+import { useAcesso } from "../../../core/acesso/useAcesso";
 import { confirmar, exibirErrosApi, sucesso } from "../../../core/config/alertas";
 import {
   EventoLetivo,
@@ -23,6 +24,7 @@ import {
   comoLista,
 } from "../../../core/constantes";
 import { paraDia } from "../../../core/datas";
+import { corpoDoErro, type ErroCampo } from "../../../core/erroApi";
 import { useDestino, useRotaCalendario } from "../../../core/endereco";
 import {
   paraPayloadRecorrencia,
@@ -37,7 +39,7 @@ import type {
   PayloadEvento,
   TipoCalendarioDetalhe,
   TipoEventoCadastro,
-} from "../../../mocks/CalendarioEscolar/Eventos/cadastro";
+} from "../../../types/eventos";
 import { eventoService } from "../../../services/eventoService";
 import type { RootState } from "../../../types/redux";
 import BimestreCadastroEventos from "./campos/BimestreCadastroEventos";
@@ -126,19 +128,62 @@ const deveAtualizarSerie = async (
   );
 };
 
+const STATUS_CONFIRMACAO = 602;
+
+const CAMPO_DO_FORMULARIO: Record<string, keyof ValoresEvento> = {
+  tipo_calendario_uuid: "tipoCalendarioId",
+  tipo_calendario_id: "tipoCalendarioId",
+  tipo_evento_id: "tipoEventoId",
+  nome: "nome",
+  descricao: "descricao",
+  data_inicio: "dataInicio",
+  data_fim: "dataFim",
+  letivo: "letivo",
+  feriado_uuid: "feriadoId",
+  feriado_id: "feriadoId",
+  dre_id: "dreId",
+  ue_id: "ueId",
+  bimestre: "bimestre",
+};
+
+const destacarCampos = (form: FormikProps<ValoresEvento> | null, erros: ErroCampo[] = []) => {
+  if (!form) return;
+  erros.forEach((erro) => {
+    const campo = erro.campo ? CAMPO_DO_FORMULARIO[erro.campo] : undefined;
+    if (!campo) return;
+    form.setFieldTouched(campo, true, false);
+    form.setFieldError(campo, erro.mensagem);
+  });
+};
+
+const podeAlterarOuExcluir = (
+  evento: EventoDetalhe,
+  usuario: { possuiPerfilSme?: boolean; possuiPerfilDre?: boolean; rf?: string },
+) => {
+  if (!evento.dreId) return !!usuario.possuiPerfilSme;
+  return !!(
+    usuario.possuiPerfilSme ||
+    (usuario.possuiPerfilDre && evento.dreId) ||
+    evento.criadoRF === usuario.rf ||
+    evento.podeAlterarExcluirPorPerfilAbrangencia
+  );
+};
+
 const tratarFalhaSalvar = async (
   error_: unknown,
   payload: PayloadEvento | null,
   idEvento: string | number | undefined,
+  form: FormikProps<ValoresEvento> | null,
 ): Promise<MensagemSalvar[] | "exibir" | "ignorado"> => {
-  const resposta = (
-    error_ as { response?: { status?: number; data?: { mensagens?: string[] } } }
-  ).response;
-  if (resposta?.status !== 602 || !payload) return "exibir";
+  const { status, dados } = corpoDoErro(error_);
+  if (status !== STATUS_CONFIRMACAO || !payload) {
+    destacarCampos(form, dados?.erros);
+    return "exibir";
+  }
   const confirmou = await confirmar(
     "Confirmar data",
     "",
-    resposta.data?.mensagens?.[0] ?? "Deseja confirmar a data?",
+    dados?.mensagens?.[0] ?? "Deseja confirmar a data?",
     "Sim",
     "Não",
   );
@@ -165,7 +210,7 @@ const EventosCadastroForm = () => {
   const { id: eventoId, tipoCalendarioId: tipoCalendarioIdRota } = useRotaCalendario();
   const { caminho } = useRotaCalendario();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.EVENTOS];
+  const permissoes = useAcesso(ROTAS.EVENTOS);
   const {
     formRef,
     emEdicao,
@@ -227,8 +272,8 @@ const EventosCadastroForm = () => {
     }
     setDesabilitarCampos(
       eventoId
-        ? somenteConsulta || !permissoes?.podeIncluir
-        : somenteConsulta || !permissoes?.podeAlterar,
+        ? somenteConsulta || !permissoes.podeIncluir
+        : somenteConsulta || !permissoes.podeAlterar,
     );
   }, [somenteConsulta, eventoId, permissoes, podeAlterarEvento, aguardandoAprovacao, setDesabilitarCampos]);
 
@@ -254,7 +299,7 @@ const EventosCadastroForm = () => {
     tipos: TipoEventoCadastro[],
     tipoEventoId: string | number | undefined,
     form?: FormikProps<ValoresEvento>,
-    idEvento?: number,
+    idEvento?: string,
   ) => {
     if (!tipoEventoId) {
       setTipoFeriado(false);
@@ -280,7 +325,7 @@ const EventosCadastroForm = () => {
       dataUnica = true;
       form?.setFieldValue("dataFim", "");
     }
-    if ((form || (idEvento ?? 0) > 0) && tipo?.letivo && tipo.letivo !== EventoLetivo.Opcional) {
+    if ((form || !!idEvento) && tipo?.letivo && tipo.letivo !== EventoLetivo.Opcional) {
       letivoDesabilitado = true;
       valorLetivo = tipo.letivo;
     }
@@ -349,14 +394,7 @@ const EventosCadastroForm = () => {
 
         setAguardandoAprovacao(evento.status === StatusEvento.AguardandoAprovacao);
         setPodeAlterarEvento(evento.podeAlterar);
-        setPodeAlterarExcluir(
-          !!(
-            usuario.possuiPerfilSme ||
-            (usuario.possuiPerfilDre && evento.dreId) ||
-            evento.criadoRF === usuario.rf ||
-            evento.podeAlterarExcluirPorPerfilAbrangencia
-          ),
-        );
+        setPodeAlterarExcluir(podeAlterarOuExcluir(evento, usuario));
         setValoresIniciais({
           id: evento.id,
           tipoCalendarioId: String(evento.tipoCalendarioId),
@@ -455,17 +493,15 @@ const EventosCadastroForm = () => {
     mensagens: MensagemSalvar[],
     tiposCalendarioParaCopiar: PayloadEvento["tiposCalendarioParaCopiar"],
   ) => {
-    if (tiposCalendarioParaCopiar.length) {
+    const variosResultados =
+      tiposCalendarioParaCopiar.length > 0 ||
+      mensagens.length > 1 ||
+      mensagens.some((item) => !item.sucesso);
+    if (variosResultados) {
       setMensagensCopiar(mensagens);
       return;
     }
-    if (recorrencia) {
-      sucesso(
-        `Evento ${eventoId ? "alterado" : "cadastrado"} com sucesso. Serão cadastrados eventos recorrentes, em breve você receberá uma notificação com o resultado do processamento.`,
-      );
-    } else {
-      sucesso(mensagens[0]?.mensagem || "Suas informações foram salvas com sucesso.");
-    }
+    sucesso(mensagens[0]?.mensagem || "Suas informações foram salvas com sucesso.");
     navigate(urlLista);
   };
 
@@ -486,7 +522,7 @@ const EventosCadastroForm = () => {
       const resposta = await eventoService.salvar(eventoId || 0, payload);
       if (resposta.status === 200) concluirSalvar(resposta.data, tiposCalendarioParaCopiar);
     } catch (error_) {
-      const resultado = await tratarFalhaSalvar(error_, payload, eventoId);
+      const resultado = await tratarFalhaSalvar(error_, payload, eventoId, formRef.current);
       if (resultado === "exibir") exibirErrosApi(error_, usuario.logado);
       else if (resultado !== "ignorado") concluirSalvar(resultado, tiposCalendarioParaCopiar);
     } finally {
