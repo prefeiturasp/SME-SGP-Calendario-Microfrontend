@@ -60,7 +60,7 @@ As URLs ficam nos serviços em `src/services`. Os componentes não montam a base
 | Serviço                       | Chamadas                                                                                                        |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `calendarioService`           | Tipos de calendário e modalidades em `VITE_CALENDARIO_API` (`GET/POST/PUT/DELETE /calendarios/tipos`, `GET /calendarios/modalidades`) |
-| `periodoEscolarService`       | `GET` e `POST v1/periodo-escolar`                                                                               |
+| `periodoEscolarService`       | `GET /calendarios/tipos` e `GET/POST/PUT /bimestres/calendarios/{uuid}`                                                                               |
 | `periodoFechamentoService`    | `GET` e `POST /v1/periodos/fechamentos/aberturas` (`aplicacao=1`)                                               |
 | `fechamentoReaberturaService` | `GET`, `POST`, `PUT` e `DELETE v1/fechamentos/reaberturas`                                                      |
 | `eventoService`               | **mock local** |

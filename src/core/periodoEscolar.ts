@@ -6,14 +6,14 @@ export type CadastroPeriodosEscolares = {
   tipoCalendario: number | string;
   anoBase?: number;
   periodos: {
-    id?: number;
+    id?: number | string;
     bimestre: number;
     periodoInicio: ValorData;
     periodoFim: ValorData;
   }[];
 };
 
-// Contrato de apresentação: um adaptador de BFF pode substituir o mock no serviço.
+// Contrato de apresentação independente do transporte da API.
 export type FontePeriodosEscolares = {
   listarCalendarios: (pesquisa?: string) => Promise<TipoCalendario[]>;
   obterPorTipoCalendario: (
@@ -21,3 +21,6 @@ export type FontePeriodosEscolares = {
   ) => Promise<PeriodoEscolarApi | null>;
   salvar: (dados: CadastroPeriodosEscolares) => Promise<PeriodoEscolarApi>;
 };
+
+export const errosCamposPeriodo = (falha: unknown): Record<string, string> =>
+  (falha as { campos?: Record<string, string> } | null)?.campos ?? {};
