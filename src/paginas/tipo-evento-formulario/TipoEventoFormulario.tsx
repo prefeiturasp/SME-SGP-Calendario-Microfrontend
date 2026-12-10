@@ -384,6 +384,7 @@ export const TipoEventosFormulario = () => {
                     </div>
                     <Auditoria
                       {...inseridoAlterado}
+                      utilizarUTC={false}
                     />
                   </>
               }
