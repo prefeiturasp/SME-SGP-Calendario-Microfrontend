@@ -1,8 +1,6 @@
-// A API do Calendário e a abrangência do SGP são simuladas com dados fictícios.
 import { loadEnv } from "vite";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-// Mesma base que o app usa: VITE_CALENDARIO_API ou, sem ela, {VITE_SGP_API}/v1.
 const env = loadEnv("development", process.cwd(), "VITE_");
 const semBarraFinal = (url = "") => url.replace(/\/$/, "");
 const baseCalendario =
@@ -155,7 +153,6 @@ const iniciar = async (page: Page, cenario: Partial<Cenario> = {}) => {
 };
 
 const abrirEvento = async (page: Page) => {
-  // Aguardando aprovação, a lista mostra o nome com o sufixo do status.
   await page.getByText(new RegExp(`^${NOME_EVENTO}`)).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Cadastro de eventos do calendário escolar",

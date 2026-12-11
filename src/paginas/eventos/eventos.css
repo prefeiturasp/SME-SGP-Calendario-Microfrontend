@@ -1,4 +1,3 @@
-/* Desabilitado, o botão perde a classe da cor e da largura: mantém o mesmo formato do habilitado. */
 .eventos-calendario .btn-acao:disabled {
   border-color: var(--cinza-desabilitado);
   background: transparent;
