@@ -75,7 +75,6 @@ export const bimestresParaSalvar = (
 
 const ULTIMO_ANO_COM_QUATRO_BIMESTRES_SEMESTRAIS = 2021;
 
-// Mesma regra que o backend usa para validar os bimestres da reabertura.
 export const quantidadeBimestres = (
   calendario?: Pick<TipoCalendario, "modalidadeLegada" | "anoLetivo"> | null,
 ) =>
