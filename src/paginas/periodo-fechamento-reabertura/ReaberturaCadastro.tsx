@@ -177,6 +177,7 @@ const ReaberturaCadastro = () => {
   }, [params.id, calendarios, usuario.logado]);
 
   const dreInicial = valores?.dreCodigo;
+  const ueInicial = valores?.ueCodigo;
 
   useEffect(() => {
     if (params.id && !dreInicial) return;
@@ -233,9 +234,12 @@ const ReaberturaCadastro = () => {
       .then((resposta) => {
         if (!ativo) return;
         const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
-        if (lista.length === 1) {
-          const codigo = lista[0].codigo || "";
-          formRef.current?.setFieldValue("ueCodigo", codigo);
+        const gravadaParaTodaADre = dreCodigo === dreInicial && ueInicial === OPCAO_TODOS;
+        if ((usuario.possuiPerfilSmeOuDre && lista.length > 1) || gravadaParaTodaADre) {
+          lista.unshift({ codigo: OPCAO_TODOS, nome: "Todas" });
+          if (novo) formRef.current?.setFieldValue("ueCodigo", OPCAO_TODOS);
+        } else if (lista.length === 1) {
+          formRef.current?.setFieldValue("ueCodigo", lista[0].codigo || "");
         }
         setUes(lista);
       })
@@ -250,7 +254,15 @@ const ReaberturaCadastro = () => {
       ativo = false;
       setCarregandoUes(false);
     };
-  }, [dreCodigo, calendario, usuario.logado]);
+  }, [
+    dreCodigo,
+    calendario,
+    dreInicial,
+    ueInicial,
+    novo,
+    usuario.possuiPerfilSmeOuDre,
+    usuario.logado,
+  ]);
 
   const marcarEdicao = () => {
     if (!desabilitarCampos) setEmEdicao(true);
