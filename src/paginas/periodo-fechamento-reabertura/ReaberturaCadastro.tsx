@@ -12,8 +12,9 @@ import { CampoTexto } from "../../componentes/ui/CampoTexto";
 import { Loader } from "../../componentes/ui/Loader";
 import { SelectAutocomplete } from "../../componentes/ui/SelectAutocomplete";
 import { SelectCampo } from "../../componentes/ui/SelectCampo";
+import { useAcesso } from "../../core/acesso/useAcesso";
 import { confirmar, exibirErrosApi, mensagemApi, sucesso } from "../../core/config/alertas";
-import { OPCAO_TODOS, ROTAS, comoLista, ehEjaOuCelp, type TipoCalendario } from "../../core/constantes";
+import { OPCAO_TODOS, ROTAS, comoLista, type TipoCalendario } from "../../core/constantes";
 import { formatarUtc, paraDataApi, paraDia, type ValorData } from "../../core/datas";
 import type { ReaberturaDetalhe } from "../../core/fechamentoReabertura";
 import {
@@ -22,6 +23,7 @@ import {
   montarListaBimestres,
   onchangeMultiSelect,
   ordenarPorNome,
+  quantidadeBimestres,
   type Abrangencia,
 } from "../../core/regras/reabertura";
 import { definirBreadcrumbManual, verificaSomenteConsulta } from "../../core/sessao";
@@ -74,7 +76,7 @@ const ReaberturaCadastro = () => {
   const { caminho, id, tipoCalendarioId } = useRotaCalendario();
   const params = { id, tipoCalendarioId };
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.PERIODO_FECHAMENTO_REABERTURA];
+  const permissoes = useAcesso(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
   const formRef = useRef<FormikProps<Valores> | null>(null);
   const novo = !params.id;
   const [somenteConsulta, setSomenteConsulta] = useState(false);
@@ -95,14 +97,11 @@ const ReaberturaCadastro = () => {
   const [aprovacao, setAprovacao] = useState("");
 
   const desabilitarCampos = novo
-    ? somenteConsulta || !permissoes?.podeIncluir
-    : somenteConsulta || !permissoes?.podeAlterar;
+    ? somenteConsulta || !permissoes.podeIncluir
+    : somenteConsulta || !permissoes.podeAlterar;
   const listaBimestres = useMemo(
-    () =>
-      calendario?.modalidadeLegada
-        ? montarListaBimestres(ehEjaOuCelp(calendario.modalidadeLegada))
-        : [],
-    [calendario?.modalidadeLegada],
+    () => (calendario?.id ? montarListaBimestres(quantidadeBimestres(calendario)) : []),
+    [calendario],
   );
 
   useEffect(() => {
@@ -270,10 +269,8 @@ const ReaberturaCadastro = () => {
         tipoCalendarioId: calendario?.id,
         ...(params.id ? { id: params.id } : {}),
       });
-      if (retorno.status === 200) {
-        sucesso(mensagemApi(retorno.data, "Suas informações foram salvas com sucesso."));
-        navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
-      }
+      sucesso(mensagemApi(retorno.data, "Suas informações foram salvas com sucesso."));
+      navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
     } catch (error_) {
       exibirErrosApi(error_, usuario.logado);
     } finally {
@@ -335,10 +332,8 @@ const ReaberturaCadastro = () => {
     setProcessando(true);
     try {
       const resposta = await fechamentoReaberturaService.deletar([params.id]);
-      if (resposta.status === 200) {
-        sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
-        navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
-      }
+      sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
+      navigate(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
     } catch (error_) {
       exibirErrosApi(error_, usuario.logado);
     } finally {
@@ -358,7 +353,7 @@ const ReaberturaCadastro = () => {
         />
         {!novo && (
           <BotaoExcluir
-            disabled={somenteConsulta || !permissoes?.podeExcluir}
+            disabled={somenteConsulta || !permissoes.podeExcluir}
             onClick={() => void excluir()}
           />
         )}

@@ -11,10 +11,15 @@ import { ListaPaginada } from "../../componentes/ui/ListaPaginada";
 import { Loader } from "../../componentes/ui/Loader";
 import { SelectAutocomplete } from "../../componentes/ui/SelectAutocomplete";
 import { SelectCampo } from "../../componentes/ui/SelectCampo";
+import { useAcesso } from "../../core/acesso/useAcesso";
 import { confirmar, exibirErrosApi, mensagemApi, sucesso } from "../../core/config/alertas";
-import { OPCAO_TODOS, ROTAS, comoLista, ehEjaOuCelp, type TipoCalendario } from "../../core/constantes";
+import { OPCAO_TODOS, ROTAS, comoLista, type TipoCalendario } from "../../core/constantes";
 import { formatarDia } from "../../core/datas";
-import { ordenarPorNome, type Abrangencia } from "../../core/regras/reabertura";
+import {
+  ordenarPorNome,
+  quantidadeBimestres,
+  type Abrangencia,
+} from "../../core/regras/reabertura";
 import { verificaSomenteConsulta } from "../../core/sessao";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
 import type { RootState } from "../../types/redux";
@@ -22,7 +27,7 @@ import type { RootState } from "../../types/redux";
 const ReaberturaLista = () => {
   const navigate = useDestino();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.PERIODO_FECHAMENTO_REABERTURA];
+  const permissoes = useAcesso(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
   const [somenteConsulta, setSomenteConsulta] = useState(false);
   const [calendarios, setCalendarios] = useState<TipoCalendario[]>([]);
   const [calendario, setCalendario] = useState<TipoCalendario | null>(null);
@@ -146,17 +151,15 @@ const ReaberturaLista = () => {
       const resposta = await fechamentoReaberturaService.deletar(
         selecionados.map((item) => item.id as string | number),
       );
-      if (resposta.status === 200) {
-        sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
-        setSelecionados([]);
-        setRecarregar((valor) => valor + 1);
-      }
+      sucesso(mensagemApi(resposta.data, "Registro excluído com sucesso."));
+      setSelecionados([]);
+      setRecarregar((valor) => valor + 1);
     } catch (error_) {
       exibirErrosApi(error_, usuario.logado);
     }
   };
 
-  const colunasBimestre = Array.from({ length: ehEjaOuCelp(calendario?.modalidadeLegada) ? 2 : 4 }, (_, indice) => ({
+  const colunasBimestre = Array.from({ length: quantidadeBimestres(calendario) }, (_, indice) => ({
     title: String(indice + 1),
     dataIndex: "bimestres",
     key: String(indice + 1),
@@ -198,13 +201,13 @@ const ReaberturaLista = () => {
       <Cabecalho pagina="Período de Fechamento (Reabertura) (Micro frontend)">
         <BotaoVoltar onClick={() => navigate("/")} />
         <BotaoExcluir
-          disabled={!permissoes?.podeExcluir || !selecionados.length}
+          disabled={!permissoes.podeExcluir || !selecionados.length}
           onClick={() => void excluir()}
         />
         <Botao
           id="SGP_BUTTON_NOVO"
           label="Novo"
-          disabled={somenteConsulta || !permissoes?.podeIncluir}
+          disabled={somenteConsulta || !permissoes.podeIncluir}
           onClick={() =>
             navigate(
               `${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo/${calendario?.id || ""}`,

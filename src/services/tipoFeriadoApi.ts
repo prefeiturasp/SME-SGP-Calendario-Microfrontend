@@ -1,7 +1,5 @@
-import axios from "axios";
-import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
-import { getCalendarioApiUrlOuProxy } from "../config";
-import { obterTokenSessao } from "../core/servico/apiSgp";
+import { horaSemFuso } from "../core/datas";
+import { clienteCalendario, type ClienteHttp } from "../core/servico/apiCalendario";
 import {
   DESCRICOES_ABRANGENCIA,
   DESCRICOES_TIPO,
@@ -14,8 +12,6 @@ import type {
   TipoFeriado,
   TipoFeriadoDetalhe,
 } from "../core/tipoFeriado";
-
-type ClienteHttp = Pick<AxiosInstance, "get" | "post" | "put" | "delete">;
 
 type ResumoApi = {
   codigo_uuid: string;
@@ -39,10 +35,6 @@ type ErroApi = { codigo?: string; mensagens?: string[] };
 type FalhaHttp = { response?: { status: number; data?: ErroApi } };
 
 const RECURSO = "/calendarios/tipos-feriado";
-const TAMANHO_DATA_HORA = "AAAA-MM-DDTHH:mm:ss".length;
-
-const horaSemFuso = (valor: string | null) => valor?.slice(0, TAMANHO_DATA_HORA) || undefined;
-
 const paraDetalhe = (dados: DetalheApi): TipoFeriadoDetalhe => ({
   id: dados.codigo_uuid,
   nome: dados.nome,
@@ -132,17 +124,5 @@ export const criarFonteApiTiposFeriado = (cliente: ClienteHttp): FonteTiposFeria
     }
   },
 });
-
-// O env.js pode carregar depois deste módulo.
-export const configurarRequisicao = (config: InternalAxiosRequestConfig) => {
-  config.baseURL = getCalendarioApiUrlOuProxy();
-  const token = obterTokenSessao();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  config.headers.Accept = "application/json";
-  return config;
-};
-
-const clienteCalendario = axios.create();
-clienteCalendario.interceptors.request.use(configurarRequisicao);
 
 export const tipoFeriadoApi = criarFonteApiTiposFeriado(clienteCalendario);

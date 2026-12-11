@@ -7,7 +7,7 @@ import { useAcesso } from "../../core/acesso/useAcesso";
 import { AntdAppProvider } from "../../core/config/antd-app-provider";
 import { ROTAS } from "../../core/constantes";
 import { caminhoEfetivo } from "../../core/endereco";
-import { ehRotaNovoTipoFeriado, resolverTela } from "../../core/rotas";
+import { ehRotaNovaReabertura, ehRotaNovoTipoFeriado, resolverTela } from "../../core/rotas";
 import { registrarDispatch } from "../../core/sessao";
 import { definirSessaoApi } from "../../core/servico/apiSgp";
 import EventosCadastro from "../eventos/cadastro/EventosCadastro";
@@ -36,6 +36,7 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
   const location = useLocation();
   const [versaoEndereco, setVersaoEndereco] = useState(0);
   const acessoFeriado = useAcesso(ROTAS.TIPO_FERIADO);
+  const acessoReabertura = useAcesso(ROTAS.PERIODO_FECHAMENTO_REABERTURA);
 
   useEffect(() => {
     const atualizar = () => setVersaoEndereco((valor) => valor + 1);
@@ -54,9 +55,17 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
 
   const caminho = caminhoEfetivo(location.pathname);
   const tela = resolverTela(caminho);
-  const telaLiberada =
-    (tela !== "tipo-feriado" && tela !== "tipo-feriado-cadastro") ||
-    (ehRotaNovoTipoFeriado(caminho) ? acessoFeriado.podeIncluir : acessoFeriado.podeConsultar);
+  let telaLiberada = true;
+  if (tela === "tipo-feriado" || tela === "tipo-feriado-cadastro") {
+    telaLiberada = ehRotaNovoTipoFeriado(caminho)
+      ? acessoFeriado.podeIncluir
+      : acessoFeriado.podeConsultar;
+  }
+  if (tela === "periodo-fechamento-reabertura" || tela === "periodo-fechamento-reabertura-cadastro") {
+    telaLiberada = ehRotaNovaReabertura(caminho)
+      ? acessoReabertura.podeIncluir
+      : acessoReabertura.podeConsultar;
+  }
 
   return (
     <AntdAppProvider>
@@ -78,10 +87,10 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
         {tela === "periodo-fechamento-abertura" && (
           <PeriodoFechamentoAbertura key={`abertura-${versaoEndereco}`} />
         )}
-        {tela === "periodo-fechamento-reabertura" && (
+        {telaLiberada && tela === "periodo-fechamento-reabertura" && (
           <ReaberturaLista key={`reabertura-${versaoEndereco}`} />
         )}
-        {tela === "periodo-fechamento-reabertura-cadastro" && (
+        {telaLiberada && tela === "periodo-fechamento-reabertura-cadastro" && (
           <ReaberturaCadastro key={`cadastro-${versaoEndereco}`} />
         )}
         {tela === "tipo-calendario-escolar" && (

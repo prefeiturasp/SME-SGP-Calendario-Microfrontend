@@ -47,6 +47,12 @@ export const formatarDia = (valor: ValorData, formato = "DD/MM/YYYY") => {
   return dia ? dia.format(formato) : "";
 };
 
+const TAMANHO_DATA_HORA = "AAAA-MM-DDTHH:mm:ss".length;
+
+// A API manda o horário local com fuso; a auditoria mostra o horário sem converter.
+export const horaSemFuso = (valor: string | null | undefined) =>
+  valor?.slice(0, TAMANHO_DATA_HORA) || undefined;
+
 export const formatarUtc = (valor: ValorData) => {
   if (!valor) return null;
   const dia = dayjs.utc(valor as string | Date);

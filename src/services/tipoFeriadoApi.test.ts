@@ -1,8 +1,6 @@
-import type { InternalAxiosRequestConfig } from "axios";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { criarRecusa, criarRecusaComCodigo } from "../core/tipoFeriado";
-import { definirSessaoApi } from "../core/servico/apiSgp";
-import { configurarRequisicao, criarFonteApiTiposFeriado } from "./tipoFeriadoApi";
+import { criarFonteApiTiposFeriado } from "./tipoFeriadoApi";
 
 const criarCliente = () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() });
 const falhaHttp = (status: number, data: unknown) => ({ response: { status, data } });
@@ -32,10 +30,6 @@ const dados = {
   dataFeriado: "1900-09-07",
   ativo: true,
 };
-
-afterEach(() => {
-  globalThis.__ENV__ = undefined;
-});
 
 describe("leitura da API de tipos de feriado", () => {
   it("lista pela página da tela, sem filtros vazios, e descreve abrangência e tipo", async () => {
@@ -234,25 +228,5 @@ describe("erros da API de tipos de feriado", () => {
     cliente.get.mockRejectedValue(quedaDeRede);
 
     await expect(criarFonteApiTiposFeriado(cliente).obter(CODIGO)).rejects.toBe(quedaDeRede);
-  });
-});
-
-describe("cliente HTTP da API do Calendário", () => {
-  it("usa a URL configurada e envia o token da sessão do SGP", () => {
-    globalThis.__ENV__ = { VITE_CALENDARIO_API: "https://gateway.exemplo/api/v1" };
-    definirSessaoApi({ token: "token-da-sessao" });
-
-    const configuracao = configurarRequisicao({ headers: {} } as InternalAxiosRequestConfig);
-
-    expect(configuracao.baseURL).toBe("https://gateway.exemplo/api/v1");
-    expect(configuracao.headers.Authorization).toBe("Bearer token-da-sessao");
-  });
-
-  it("não envia Authorization sem sessão", () => {
-    definirSessaoApi({});
-
-    const configuracao = configurarRequisicao({ headers: {} } as InternalAxiosRequestConfig);
-
-    expect(configuracao.headers.Authorization).toBeUndefined();
   });
 });
