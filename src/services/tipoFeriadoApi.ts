@@ -1,7 +1,6 @@
-import axios from "axios";
-import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
-import { getCalendarioApiUrlOuProxy } from "../config";
-import { obterTokenSessao } from "../core/servico/apiSgp";
+import type { AxiosRequestConfig } from "axios";
+import { getCalendarioApiUrl } from "../config";
+import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import {
   DESCRICOES_ABRANGENCIA,
   DESCRICOES_TIPO,
@@ -15,7 +14,12 @@ import type {
   TipoFeriadoDetalhe,
 } from "../core/tipoFeriado";
 
-type ClienteHttp = Pick<AxiosInstance, "get" | "post" | "put" | "delete">;
+type ClienteHttp = {
+  get: <T>(url: string, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  post: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  put: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  delete: (url: string, config?: AxiosRequestConfig) => Promise<unknown>;
+};
 
 type ResumoApi = {
   codigo_uuid: string;
@@ -133,16 +137,18 @@ export const criarFonteApiTiposFeriado = (cliente: ClienteHttp): FonteTiposFeria
   },
 });
 
-// O env.js pode carregar depois deste módulo.
-export const configurarRequisicao = (config: InternalAxiosRequestConfig) => {
-  config.baseURL = getCalendarioApiUrlOuProxy();
-  const token = obterTokenSessao();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  config.headers.Accept = "application/json";
-  return config;
-};
+const comBaseDoCalendario = (config?: AxiosRequestConfig) => ({
+  ...config,
+  baseURL: getCalendarioApiUrl(),
+});
 
-const clienteCalendario = axios.create();
-clienteCalendario.interceptors.request.use(configurarRequisicao);
+const clienteCalendario: ClienteHttp = {
+  get: <T>(url: string, config?: AxiosRequestConfig) => getSgp<T>(url, comBaseDoCalendario(config)),
+  post: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) =>
+    postSgp<T>(url, dados, comBaseDoCalendario(config)),
+  put: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) =>
+    putSgp<T>(url, dados, comBaseDoCalendario(config)),
+  delete: (url, config) => deleteSgp(url, config?.data, comBaseDoCalendario(config)),
+};
 
 export const tipoFeriadoApi = criarFonteApiTiposFeriado(clienteCalendario);
