@@ -1,5 +1,13 @@
-// A API do Calendário e a abrangência do SGP são simuladas com dados fictícios.
+import { loadEnv } from "vite";
 import { expect, test, type Page, type Route } from "@playwright/test";
+
+const env = loadEnv("development", process.cwd(), "VITE_");
+const semBarraFinal = (url = "") => url.replace(/\/$/, "");
+const baseCalendario =
+  semBarraFinal(env.VITE_CALENDARIO_API) ||
+  (env.VITE_SGP_API ? `${semBarraFinal(env.VITE_SGP_API)}/v1` : "");
+const prefixoCalendario = baseCalendario ? new URL(baseCalendario).pathname.replace(/\/$/, "") : "";
+const ehApiCalendario = (url: URL) => !!baseCalendario && url.href.startsWith(`${baseCalendario}/`);
 
 const rota = "/calendario-escolar/eventos";
 const CALENDARIO = "00000000-0000-4000-8000-0000000000e1";
@@ -98,11 +106,12 @@ const simularApi = async (page: Page) => {
     }
     return responder(route, [{ codigo: "100000", nome: "DRE FICTICIA" }]);
   });
-  await page.route(/\/api-calendario\//, (route) => {
+  await page.route(ehApiCalendario, (route) => {
     const cenario = cenarios.get(page) as Cenario;
     const requisicao = route.request();
     const { pathname } = new URL(requisicao.url());
-    const caminho = pathname.replace(/^.*\/api-calendario/, "");
+    const caminho = pathname.slice(prefixoCalendario.length);
+    if (caminho.startsWith("/abrangencias/")) return route.fallback();
 
     if (caminho === "/calendarios/modalidades") {
       return responder(route, pagina([{ codigo_uuid: MODALIDADE, descricao: "FUNDAMENTAL" }]));
@@ -144,7 +153,7 @@ const iniciar = async (page: Page, cenario: Partial<Cenario> = {}) => {
 };
 
 const abrirEvento = async (page: Page) => {
-  await page.getByText(NOME_EVENTO, { exact: true }).click();
+  await page.getByText(new RegExp(`^${NOME_EVENTO}`)).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Cadastro de eventos do calendário escolar",
   );
