@@ -48,7 +48,13 @@ export const Botao = ({
   );
 
   if (!titulo) return botao;
-  return <Tooltip title={titulo}>{botao}</Tooltip>;
+  // O span recebe os eventos do mouse: sem ele, o Tooltip envolve o botão desabilitado
+  // e leva a classe do botão para o invólucro.
+  return (
+    <Tooltip title={titulo}>
+      <span className="btn-acao-tooltip">{botao}</span>
+    </Tooltip>
+  );
 };
 
 export const BotaoVoltar = ({ onClick }: { onClick: () => void }) => (

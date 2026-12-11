@@ -1,0 +1,21 @@
+/* Desabilitado, o botão perde a classe da cor e da largura: mantém o mesmo formato do habilitado. */
+.eventos-calendario .btn-acao:disabled {
+  border-color: var(--cinza-desabilitado);
+  background: transparent;
+  color: var(--cinza-desabilitado);
+  opacity: 0.65;
+}
+
+.eventos-calendario .btn-acao:disabled:not(.btn-com-texto) {
+  width: 38px;
+  padding: 8px;
+}
+
+.eventos-calendario .campo-label {
+  font-weight: bold;
+}
+
+.alerta-calendario-obrigatorio .ant-alert-message {
+  font-weight: bold;
+  text-align: center;
+}

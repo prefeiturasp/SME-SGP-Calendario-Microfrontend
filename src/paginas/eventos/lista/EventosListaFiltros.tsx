@@ -280,6 +280,7 @@ const EventosListaFiltros = () => {
             value={calendarioSelecionado?.descricao || ""}
             onSelect={(texto) => {
               const encontrado = calendarios.find((item) => item.descricao === texto);
+              if (encontrado?.id && encontrado.id === calendarioSelecionado?.id) return;
               setCalendarioSelecionado(encontrado ?? null);
               setUes([]);
               setCodigoUe(undefined);

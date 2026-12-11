@@ -97,7 +97,7 @@ describe("EventosCadastro", () => {
     renderizar("/calendario-escolar/eventos/novo/1");
 
     expect(
-      await screen.findByText("Cadastro de eventos do calendário escolar (Micro frontend)"),
+      await screen.findByText("Cadastro de eventos do calendário escolar"),
     ).toBeTruthy();
     expect(await screen.findByText("2025 - CALENDARIO FICTICIO DE TESTE")).toBeTruthy();
     await waitFor(() => expect(screen.getAllByText("Todas").length).toBe(2));

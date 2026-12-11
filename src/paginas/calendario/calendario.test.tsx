@@ -90,10 +90,10 @@ describe("Calendario", () => {
   });
 
   it.each([
-    ["/calendario-escolar/eventos", "Eventos do calendário escolar (Micro frontend)"],
-    ["/calendario-escolar/eventos/10", "Eventos do calendário escolar (Micro frontend)"],
-    ["/calendario-escolar/eventos/novo/1", "Cadastro de eventos do calendário escolar (Micro frontend)"],
-    ["/calendario-escolar/eventos/editar/5/1", "Cadastro de eventos do calendário escolar (Micro frontend)"],
+    ["/calendario-escolar/eventos", "Eventos do calendário escolar"],
+    ["/calendario-escolar/eventos/10", "Eventos do calendário escolar"],
+    ["/calendario-escolar/eventos/novo/1", "Cadastro de eventos do calendário escolar"],
+    ["/calendario-escolar/eventos/editar/5/1", "Cadastro de eventos do calendário escolar"],
     ["/calendario-escolar/tipo-feriado", "Lista de tipo de feriado"],
     ["/calendario-escolar/tipo-feriado/novo", "Cadastro de tipo de feriado"],
     [`/calendario-escolar/tipo-feriado/editar/${CODIGO_TIPO_FERIADO}`, "Alteração de tipo de feriado"],
@@ -208,11 +208,11 @@ describe("acesso às telas de eventos pela URL", () => {
   });
 
   it.each([
-    [ROTAS.EVENTOS, { podeConsultar: true }, "Eventos do calendário escolar (Micro frontend)"],
+    [ROTAS.EVENTOS, { podeConsultar: true }, "Eventos do calendário escolar"],
     [
       `${ROTAS.EVENTOS}/novo/1`,
       { podeIncluir: true },
-      "Cadastro de eventos do calendário escolar (Micro frontend)",
+      "Cadastro de eventos do calendário escolar",
     ],
   ])("libera %s com a permissão exigida pela rota", async (rota, permissoes, titulo) => {
     renderizar(rota, storeComPermissoesDeEventos(permissoes));

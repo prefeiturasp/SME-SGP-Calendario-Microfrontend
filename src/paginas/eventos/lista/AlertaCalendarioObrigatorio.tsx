@@ -8,6 +8,7 @@ const AlertaCalendarioObrigatorio = () => {
 
   return (
     <Alert
+      className="alerta-calendario-obrigatorio"
       type="warning"
       showIcon
       style={{ marginBottom: 16 }}

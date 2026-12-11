@@ -48,11 +48,9 @@ export const SelectAutocomplete = ({
           label: item.descricao,
         }))}
         onSelect={(selecionado) => onSelect?.(String(selecionado))}
-        onChange={(texto) => {
-          const descricao = String(texto ?? "");
-          onChange?.(descricao);
-          handleSearch?.(descricao);
-        }}
+        onChange={(texto) => onChange?.(String(texto ?? ""))}
+        // Só a digitação busca: escolher uma opção mantém a lista completa ao reabrir.
+        onSearch={(texto) => handleSearch?.(String(texto ?? ""))}
         filterOption={false}
       />
     </Spin>
