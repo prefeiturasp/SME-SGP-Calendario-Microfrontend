@@ -1,4 +1,5 @@
 import { formatarDia, horaSemFuso } from "../core/datas";
+import { normalizarErroApi } from "../core/erroApi";
 import {
   MENSAGENS_REABERTURA,
   type CadastroReabertura,
@@ -30,20 +31,17 @@ type DetalheApi = ItemApi & {
   alterado_por: string | null;
   alterado_rf: string | null;
 };
-type ErroApi = {
-  codigo?: string;
-  mensagem?: string;
-  mensagens?: string[];
-  erros?: Array<{ mensagem?: string }>;
-};
-type FalhaHttp = { response?: { status: number; data?: ErroApi } };
-
 type Dependencias = {
   calendarios: Pick<
     typeof calendarioService,
     "obterTiposCalendarioAutoComplete" | "converterModalidade"
   >;
   abrangencias: Pick<typeof abrangenciaService, "buscarDres" | "buscarUes">;
+};
+
+const DEPENDENCIAS_PADRAO: Dependencias = {
+  calendarios: calendarioService,
+  abrangencias: abrangenciaService,
 };
 
 // As rotas de reabertura terminam em barra; sem ela o Django redireciona.
@@ -90,39 +88,17 @@ const paraCorpo = (dados: CadastroReabertura) => ({
   bimestres: dados.bimestres,
 });
 
-const mensagensDoErro = (dados: ErroApi | undefined) => {
-  if (dados?.mensagens?.length) return dados.mensagens;
-  const porCampo = (dados?.erros ?? []).flatMap((erro) => (erro.mensagem ? [erro.mensagem] : []));
-  if (porCampo.length) return porCampo;
-  return dados?.mensagem ? [dados.mensagem] : [];
-};
-
-// As telas mostram os erros pelo formato { codigo, mensagens } do SGP.
-const traduzirErro = (falha: unknown): never => {
-  const resposta = (falha as FalhaHttp | undefined)?.response;
-  if (!resposta) throw falha;
-  throw {
-    response: {
-      status: resposta.status,
-      data: { codigo: resposta.data?.codigo, mensagens: mensagensDoErro(resposta.data) },
-    },
-  };
-};
-
-const comErroTraduzido = async <T>(chamada: () => Promise<T>) => {
+const comErroNormalizado = async <T>(chamada: () => Promise<T>) => {
   try {
     return await chamada();
   } catch (error_) {
-    return traduzirErro(error_);
+    throw normalizarErroApi(error_);
   }
 };
 
 export const criarFonteApiFechamentoReabertura = (
   cliente: ClienteHttp,
-  { calendarios, abrangencias }: Dependencias = {
-    calendarios: calendarioService,
-    abrangencias: abrangenciaService,
-  },
+  { calendarios, abrangencias }: Dependencias = DEPENDENCIAS_PADRAO,
 ): FonteFechamentoReabertura => ({
   listarCalendarios: async (descricao = "") => {
     const { data } = await calendarios.obterTiposCalendarioAutoComplete(descricao);
@@ -138,7 +114,7 @@ export const criarFonteApiFechamentoReabertura = (
     return { data: mesclarAbrangencias(atuais.data, historicas.data), status: 200 };
   },
   listar: (pagina, registros, filtro) =>
-    comErroTraduzido(async () => {
+    comErroNormalizado(async () => {
       const escopo = {
         tipoCalendarioId: String(filtro.tipoCalendarioId),
         dreCodigo: texto(filtro.dreCodigo),
@@ -162,12 +138,12 @@ export const criarFonteApiFechamentoReabertura = (
       };
     }),
   obterPorId: (id) =>
-    comErroTraduzido(async () => {
+    comErroNormalizado(async () => {
       const resposta = await cliente.get<DetalheApi>(`${RECURSO}${id}/`);
       return { data: paraDetalhe(resposta.data), status: resposta.status };
     }),
   salvar: (dados) =>
-    comErroTraduzido(async () => {
+    comErroNormalizado(async () => {
       if (dados.id === undefined) {
         const resposta = await cliente.post(RECURSO, paraCorpo(dados));
         return { data: MENSAGENS_REABERTURA.cadastrada, status: resposta.status };
@@ -176,7 +152,7 @@ export const criarFonteApiFechamentoReabertura = (
       return { data: MENSAGENS_REABERTURA.alterada, status: resposta.status };
     }),
   deletar: (ids) =>
-    comErroTraduzido(async () => {
+    comErroNormalizado(async () => {
       const resposta = await cliente.delete(RECURSO, {
         data: { codigos_uuid: ids.map(String) },
       });

@@ -19,7 +19,13 @@ const criarFonte = (
   cliente = criarCliente(),
   dependencias = criarDependencias(),
 ) => criarFonteApiFechamentoReabertura(cliente, dependencias);
-const falhaHttp = (status: number, data: unknown) => ({ response: { status, data } });
+const falhaHttp = (status: number, data: unknown) =>
+  Object.assign(new Error(`Request failed with status code ${status}`), {
+    response: { status, data },
+  });
+const respostaDeErro = (status: number, codigo: string, mensagens: string[]) => ({
+  response: { status, data: { codigo, mensagens } },
+});
 
 const itemApi = {
   codigo_uuid: CODIGO,
@@ -195,8 +201,8 @@ describe("erros da API de reaberturas", () => {
       falhaHttp(400, { codigo: "SOBREPOSICAO_REABERTURA", mensagem, erros: [] }),
     );
 
-    await expect(criarFonte(cliente).salvar(cadastro)).rejects.toEqual(
-      falhaHttp(400, { codigo: "SOBREPOSICAO_REABERTURA", mensagens: [mensagem] }),
+    await expect(criarFonte(cliente).salvar(cadastro)).rejects.toMatchObject(
+      respostaDeErro(400, "SOBREPOSICAO_REABERTURA", [mensagem]),
     );
   });
 
@@ -213,11 +219,11 @@ describe("erros da API de reaberturas", () => {
       }),
     );
 
-    await expect(criarFonte(cliente).salvar({ ...cadastro, id: CODIGO })).rejects.toEqual(
-      falhaHttp(400, {
-        codigo: "VALIDACAO",
-        mensagens: ["Formato de data inválido.", "Informe os bimestres como números inteiros."],
-      }),
+    await expect(criarFonte(cliente).salvar({ ...cadastro, id: CODIGO })).rejects.toMatchObject(
+      respostaDeErro(400, "VALIDACAO", [
+        "Formato de data inválido.",
+        "Informe os bimestres como números inteiros.",
+      ]),
     );
   });
 
@@ -231,7 +237,7 @@ describe("erros da API de reaberturas", () => {
 
     await expect(
       criarFonte(cliente).listar(1, 10, { tipoCalendarioId: CALENDARIO }),
-    ).rejects.toEqual(falhaHttp(403, recusa));
+    ).rejects.toMatchObject(respostaDeErro(403, recusa.codigo, recusa.mensagens));
   });
 
   it("traduz o 404 da reabertura inexistente", async () => {
@@ -241,8 +247,8 @@ describe("erros da API de reaberturas", () => {
       falhaHttp(404, { codigo: "REABERTURA_NAO_ENCONTRADA", mensagem, erros: [] }),
     );
 
-    await expect(criarFonte(cliente).obterPorId(CODIGO)).rejects.toEqual(
-      falhaHttp(404, { codigo: "REABERTURA_NAO_ENCONTRADA", mensagens: [mensagem] }),
+    await expect(criarFonte(cliente).obterPorId(CODIGO)).rejects.toMatchObject(
+      respostaDeErro(404, "REABERTURA_NAO_ENCONTRADA", [mensagem]),
     );
   });
 
