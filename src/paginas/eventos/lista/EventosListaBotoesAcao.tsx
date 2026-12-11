@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Botao, BotaoExcluir, BotaoVoltar } from "../../../componentes/ui/Botao";
-import { confirmar, exibirErrosApi, sucesso } from "../../../core/config/alertas";
+import { useAcesso } from "../../../core/acesso/useAcesso";
+import {
+  confirmar,
+  exibirErrosApi,
+  exibirRecusasDaExclusao,
+  sucesso,
+} from "../../../core/config/alertas";
 import { ROTAS, URL_HOME } from "../../../core/constantes";
 import { useDestino } from "../../../core/endereco";
 import { verificaSomenteConsulta } from "../../../core/sessao";
@@ -12,7 +18,7 @@ import { useEventosLista } from "./EventosListaContext";
 const EventosListaBotoesAcao = () => {
   const navigate = useDestino();
   const usuario = useSelector((state: RootState) => state.usuario);
-  const permissoes = usuario.permissoes?.[ROTAS.EVENTOS];
+  const permissoes = useAcesso(ROTAS.EVENTOS);
   const {
     eventosSelecionados,
     setEventosSelecionados,
@@ -26,14 +32,13 @@ const EventosListaBotoesAcao = () => {
     setSomenteConsulta(verificaSomenteConsulta(permissoes));
   }, [permissoes]);
 
-  // Basta um evento selecionado que o usuário possa alterar/excluir.
   const podeAlterarExcluir = useMemo(
     () =>
       eventosSelecionados.some(
         (item) =>
           usuario.possuiPerfilSme ||
-          (usuario.possuiPerfilDre && item.dreId && item.ueId) ||
-          item.criadoRF === usuario.rf,
+          (!!item.dreId &&
+            ((usuario.possuiPerfilDre && item.ueId) || item.criadoRF === usuario.rf)),
       ),
     [eventosSelecionados, usuario],
   );
@@ -53,13 +58,13 @@ const EventosListaBotoesAcao = () => {
     setExibirLoader(true);
     try {
       const resposta = await eventoService.deletar(
-        eventosSelecionados.map((item) => item.id as number),
+        eventosSelecionados.map((item) => String(item.id)),
       );
-      if (resposta.status === 200) {
+      if (exibirRecusasDaExclusao(resposta.data)) {
         sucesso(`${varios ? "Eventos excluídos" : "Evento excluído"} com sucesso.`);
-        setEventosSelecionados([]);
-        recarregarLista();
       }
+      setEventosSelecionados([]);
+      recarregarLista();
     } catch (error_) {
       exibirErrosApi(error_, usuario.logado);
     } finally {
@@ -72,7 +77,7 @@ const EventosListaBotoesAcao = () => {
       <BotaoVoltar onClick={() => navigate(URL_HOME)} />
       <BotaoExcluir
         disabled={
-          !permissoes?.podeExcluir ||
+          !permissoes.podeExcluir ||
           !calendarioSelecionado?.id ||
           !eventosSelecionados.length ||
           !podeAlterarExcluir
@@ -82,7 +87,7 @@ const EventosListaBotoesAcao = () => {
       <Botao
         id="SGP_BUTTON_NOVO"
         label="Novo"
-        disabled={somenteConsulta || !permissoes?.podeIncluir || !calendarioSelecionado?.id}
+        disabled={somenteConsulta || !permissoes.podeIncluir || !calendarioSelecionado?.id}
         onClick={() => navigate(`${ROTAS.EVENTOS}/novo/${calendarioSelecionado?.id}`)}
       />
     </>

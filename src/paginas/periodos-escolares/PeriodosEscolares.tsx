@@ -16,6 +16,7 @@ import {
   type TipoCalendario,
 } from "../../core/constantes";
 import { paraDia } from "../../core/datas";
+import { errosCamposPeriodo } from "../../core/periodoEscolar";
 import {
   montarCadastroPeriodo,
   valoresPorBimestre,
@@ -59,6 +60,7 @@ const PeriodosEscolares = () => {
   const [calendario, setCalendario] = useState<TipoCalendario | null>(null);
   const [descricao, setDescricao] = useState("");
   const [carregandoPeriodo, setCarregandoPeriodo] = useState(false);
+  const [periodoCarregado, setPeriodoCarregado] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [periodo, setPeriodo] = useState<PeriodoEscolarApi | null>(null);
@@ -69,9 +71,10 @@ const PeriodosEscolares = () => {
   const editando = !!periodo?.periodos?.length;
   const podeEditar =
     podeConsultar &&
+    periodoCarregado &&
     !!(editando ? permissoes?.podeAlterar : permissoes?.podeIncluir);
   const ocupado = salvando || carregandoPeriodo;
-  // A sobreposição é validada pela fonte de dados, como será feito pelo BFF.
+  // A sobreposição é validada pelo domínio no backend.
   const validacoes = useMemo(
     () => esquemaPeriodosEscolares(anual, { validarSequencia: false }),
     [anual]
@@ -108,6 +111,7 @@ const PeriodosEscolares = () => {
   useEffect(() => {
     let ativo = true;
     setPeriodo(null);
+    setPeriodoCarregado(false);
     setValoresIniciais(normalizarDatas({}));
     setTentouSalvar(false);
     if (!calendario || !podeConsultar) {
@@ -120,6 +124,7 @@ const PeriodosEscolares = () => {
       .then((dados) => {
         if (!ativo) return;
         setPeriodo(dados);
+        setPeriodoCarregado(true);
         setValoresIniciais(normalizarDatas(valoresPorBimestre(dados)));
       })
       .catch((error_) => {
@@ -180,6 +185,7 @@ const PeriodosEscolares = () => {
       );
       if (voltar) navigate("/");
     } catch (error_) {
+      form.setErrors(errosCamposPeriodo(error_));
       exibirErrosApi(error_, usuario.logado);
     } finally {
       setSalvando(false);

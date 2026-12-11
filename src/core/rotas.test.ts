@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROTAS } from "./constantes";
-import { resolverTela } from "./rotas";
+import { ehRotaNovoEvento, resolverTela } from "./rotas";
 
 describe("resolverTela", () => {
   it("encaminha a listagem de feriados, incluindo a barra final", () => {
@@ -70,5 +70,15 @@ describe("resolverTela", () => {
   it("ignora rotas de calendário fora desta etapa", () => {
     expect(resolverTela("/calendario-escolar/avaliacao")).toBeNull();
     expect(resolverTela("/calendario-escolar")).toBeNull();
+  });
+});
+
+describe("ehRotaNovoEvento", () => {
+  it("reconhece só o cadastro de novo evento", () => {
+    expect(ehRotaNovoEvento(`${ROTAS.EVENTOS}/novo/00000000-0000-4000-8000-000000000011`)).toBe(
+      true,
+    );
+    expect(ehRotaNovoEvento(`${ROTAS.EVENTOS}/editar/5/1`)).toBe(false);
+    expect(ehRotaNovoEvento(ROTAS.EVENTOS)).toBe(false);
   });
 });

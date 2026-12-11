@@ -1,181 +1,147 @@
-import { describe, expect, it } from "vitest";
-import { periodoEscolarService as fonte } from "./periodoEscolarService";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { criarFonteApiPeriodosEscolares, type BimestresApi } from "./periodoEscolarService";
 import type { CadastroPeriodosEscolares } from "../core/periodoEscolar";
 
-const cadastro = (): CadastroPeriodosEscolares => ({
-  tipoCalendario: 2,
-  anoBase: 2026,
-  periodos: [
-    {
-      id: 0,
-      bimestre: 1,
-      periodoInicio: "2026-02-04",
-      periodoFim: "2026-04-30",
-    },
-    {
-      id: 0,
-      bimestre: 2,
-      periodoInicio: "2026-05-04",
-      periodoFim: "2026-07-04",
-    },
-    {
-      id: 0,
-      bimestre: 3,
-      periodoInicio: "2026-07-18",
-      periodoFim: "2026-09-30",
-    },
-    {
-      id: 0,
-      bimestre: 4,
-      periodoInicio: "2026-10-01",
-      periodoFim: "2026-12-22",
-    },
-  ],
+const cliente = { get: vi.fn(), post: vi.fn(), put: vi.fn() };
+const fonte = criarFonteApiPeriodosEscolares(cliente);
+const uuid = "f5f83cf1-2d38-40c6-a2eb-b564e578d520";
+const resposta = (cadastrado = true): BimestresApi => ({
+  tipo_calendario: uuid, ano_letivo: 2026, quantidade_bimestres: 2, cadastrado,
+  periodos: [1, 2].map((bimestre) => ({
+    codigo_uuid: cadastrado ? `uuid-${bimestre}` : null, bimestre,
+    periodo_inicio: cadastrado ? "2026-02-04" : null,
+    periodo_fim: cadastrado ? "2026-04-30" : null,
+  })),
+  criado_em: cadastrado ? "2026-12-08T12:30:00Z" : null,
+  criado_por: cadastrado ? "Maria" : null, criado_rf: cadastrado ? "123" : null,
+  alterado_em: null, alterado_por: null, alterado_rf: null,
 });
-
-const mensagem = (texto: string) => ({
-  message: texto,
-  response: { data: { mensagens: [texto] } },
+const cadastro = (editar = false): CadastroPeriodosEscolares => ({
+  tipoCalendario: uuid,
+  periodos: [1, 2].map((bimestre) => ({
+    id: editar ? `uuid-${bimestre}` : 0, bimestre,
+    periodoInicio: new Date(2026, 1, 4), periodoFim: new Date(2026, 3, 30),
+  })),
 });
+beforeEach(() => { vi.resetAllMocks(); });
 
-describe("fonte mockada de períodos escolares", () => {
-  it("oferece cenários de cadastro e edição anuais e semestrais e filtra o calendário", async () => {
-    expect(await fonte.listarCalendarios()).toHaveLength(4);
-    expect(
-      (await fonte.listarCalendarios("  infantil  ")).map((item) => item.id)
-    ).toEqual([1]);
-    expect(await fonte.listarCalendarios("inexistente")).toEqual([]);
-    expect((await fonte.obterPorTipoCalendario("1"))?.periodos).toHaveLength(4);
-    expect((await fonte.obterPorTipoCalendario(3))?.periodos).toHaveLength(2);
-    expect(await fonte.obterPorTipoCalendario(2)).toBeNull();
-    expect(await fonte.obterPorTipoCalendario(4)).toBeNull();
+describe("adaptador real de períodos escolares", () => {
+  it("busca todas as páginas da API e filtra sem perder UUID e duração", async () => {
+    cliente.get.mockResolvedValueOnce({ data: { total_itens: 2, itens: [{
+      codigo_uuid: uuid, nome: "Calendário Anual", ano_letivo: 2026, periodo: 1,
+    }] } }).mockResolvedValueOnce({ data: { total_itens: 2, itens: [{
+      codigo_uuid: "semestral", nome: "Calendário EJA", ano_letivo: 2026, periodo: 2,
+    }] } });
+    expect(await fonte.listarCalendarios("  CALENDARIO  ")).toMatchObject([
+      { id: uuid, descricao: "Calendário Anual", periodo: 1 },
+      { id: "semestral", periodo: 2 },
+    ]);
+    expect(cliente.get).toHaveBeenNthCalledWith(2, "/calendarios/tipos", {
+      params: { pagina_atual: 2, tamanho_pagina: 100 },
+    });
   });
-
-  it("retorna as datas do protótipo e cópias independentes em cada consulta", async () => {
-    const calendario = (await fonte.listarCalendarios())[0];
-    calendario.descricao = "Alterado no consumidor";
-    const periodo = (await fonte.obterPorTipoCalendario(1))!;
-    expect(periodo.periodos?.[0].periodoInicio).toBe("2026-02-04");
-    periodo.periodos![0].periodoFim = "2026-04-29";
-    expect(
-      (await fonte.obterPorTipoCalendario(1))?.periodos?.[0].periodoFim
-    ).toBe("2026-04-30");
-    expect((await fonte.listarCalendarios())[0].descricao).toContain(
-      "INFANTIL"
-    );
+  it("devolve grade vazia quando a API indica que não há cadastro", async () => {
+    cliente.get.mockResolvedValue({ data: resposta(false) });
+    expect(await fonte.obterPorTipoCalendario(uuid)).toMatchObject({ periodos: [], criadoEm: undefined });
   });
-
-  it("simula cadastro sem modificar o payload ou persistir os bimestres", async () => {
-    const dados = cadastro();
+  it("mapeia UUIDs, datas e auditoria reais sem transformar o horário", async () => {
+    cliente.get.mockResolvedValue({ data: { ...resposta(), alterado_por: "Joana", alterado_rf: "456", alterado_em: "2026-12-08T14:00:00Z" } });
+    expect(await fonte.obterPorTipoCalendario(uuid)).toMatchObject({
+      tipoCalendario: uuid, criadoPor: "Maria", criadoRF: "123", criadoEm: "2026-12-08T12:30:00Z",
+      alteradoPor: "Joana", alteradoRF: "456", alteradoEm: "2026-12-08T14:00:00Z",
+      periodos: [{ id: "uuid-1", bimestre: 1, periodoInicio: "2026-02-04" }, { id: "uuid-2" }],
+    });
+  });
+  it.each([false, true])("envia o lote em uma única escrita; edição=%s", async (editar) => {
+    const dados = cadastro(editar);
     const original = structuredClone(dados);
-    const resultado = await fonte.salvar(dados);
-    expect(resultado.periodos).toHaveLength(4);
-    expect(resultado.periodos?.[0].id).toBeGreaterThan(0);
-    expect(resultado.criadoPor).toBe("Usuário de demonstração");
+    cliente.post.mockResolvedValue({ data: resposta() });
+    cliente.put.mockResolvedValue({ data: resposta() });
+    await fonte.salvar(dados);
+    const operacao = editar ? cliente.put : cliente.post;
+    expect(operacao).toHaveBeenCalledTimes(1);
+    expect(operacao).toHaveBeenCalledWith(`/bimestres/calendarios/${uuid}`, {
+      periodos: [1, 2].map((bimestre) => ({ bimestre, periodo_inicio: "2026-02-04", periodo_fim: "2026-04-30" })),
+    });
+    expect(editar ? cliente.post : cliente.put).not.toHaveBeenCalled();
+    expect(cliente.get).not.toHaveBeenCalled();
     expect(dados).toEqual(original);
-    expect(await fonte.obterPorTipoCalendario(2)).toBeNull();
   });
-
-  it("simula edição sem alterar os dados de referência", async () => {
-    const referencia = (await fonte.obterPorTipoCalendario(1))!;
-    const dados = {
-      ...cadastro(),
-      tipoCalendario: 1,
-      periodos: referencia.periodos!,
-    };
-    dados.periodos[0].periodoFim = "2026-04-29";
-    const resultado = await fonte.salvar(dados);
-    expect(resultado.periodos?.[0].id).toBe(11);
-    expect(resultado.periodos?.[0].periodoFim).toBe("2026-04-29");
-    expect(resultado.alteradoEm).toBeTruthy();
-    expect(
-      (await fonte.obterPorTipoCalendario(1))?.periodos?.[0].periodoFim
-    ).toBe("2026-04-30");
+  it.each(["detalhes", "erros"])("preserva código e aponta bimestre/campo em %s", async (chave) => {
+    cliente.put.mockRejectedValue({ response: { status: 400, data: {
+      codigo: "BIMESTRES_INVALIDOS", mensagens: ["Datas sobrepostas."],
+      [chave]: [{ codigo: "SOBREPOSICAO", mensagem: "Datas sobrepostas.", bimestre: 2, campo: "periodo_inicio" }],
+    } } });
+    await expect(fonte.salvar(cadastro(true))).rejects.toMatchObject({
+      campos: { segundoBimestreDataInicial: "SOBREPOSICAO: Datas sobrepostas." },
+      response: { status: 400, data: { mensagens: ["BIMESTRES_INVALIDOS: Datas sobrepostas."] } },
+    });
+    expect(cliente.put).toHaveBeenCalledTimes(1);
   });
-
-  it.each(["2026-04-30", "2026-04-20"])(
-    "rejeita sobreposição inclusive no limite %s",
-    async (inicio) => {
-      const dados = cadastro();
-      dados.periodos[1].periodoInicio = inicio;
-      await expect(fonte.salvar(dados)).rejects.toMatchObject(
-        mensagem("As datas do 1º e do 2º bimestres se sobrepõem.")
-      );
-      expect(await fonte.obterPorTipoCalendario(2)).toBeNull();
-    }
-  );
-
-  it("detecta sobreposição de bimestres não consecutivos", async () => {
-    const dados = cadastro();
-    dados.periodos[2].periodoInicio = "2026-02-10";
-    await expect(fonte.salvar(dados)).rejects.toMatchObject(
-      mensagem("As datas do 1º e do 3º bimestres se sobrepõem.")
-    );
+  it.each([401, 403, 404, 409])("propaga erro HTTP %s sem ocultar dados por fallback", async (status) => {
+    cliente.get.mockRejectedValue({ response: { status, data: { codigo: "ACESSO_NEGADO", mensagens: ["Acesso negado."] } } });
+    await expect(fonte.obterPorTipoCalendario(uuid)).rejects.toMatchObject({
+      response: { status, data: { mensagens: ["ACESSO_NEGADO: Acesso negado."] } },
+    });
   });
+  it("lança Error preservando a causa, o status HTTP e os detalhes do domínio", async () => {
+    const falha = { response: { status: 400, data: {
+      codigo: "BIMESTRES_INVALIDOS", mensagens: ["Datas sobrepostas."],
+      detalhes: [{ codigo: "SOBREPOSICAO", mensagem: "Datas sobrepostas.", bimestre: 2, campo: "periodo_inicio" }],
+    } } };
+    cliente.put.mockRejectedValue(falha);
+    const resultado = fonte.salvar(cadastro(true));
 
-  it("aceita bimestre de um dia e exige o início seguinte depois do fim anterior", async () => {
-    const dados = cadastro();
-    dados.periodos[0].periodoFim = "2026-02-04";
-    dados.periodos[1].periodoInicio = "2026-02-05";
-    await expect(fonte.salvar(dados)).resolves.toHaveProperty(
-      "tipoCalendario",
-      2
-    );
+    await expect(resultado).rejects.toBeInstanceOf(Error);
+    await expect(resultado).rejects.toMatchObject({
+      message: "BIMESTRES_INVALIDOS: Datas sobrepostas.",
+      cause: falha,
+      campos: { segundoBimestreDataInicial: "SOBREPOSICAO: Datas sobrepostas." },
+      response: { status: 400, data: { detalhes: falha.response.data.detalhes } },
+    });
   });
-
-  it("valida obrigatoriedade, fim anterior ao início, ano, quantidade e numeração", async () => {
-    const dados = cadastro();
-    dados.periodos[0].periodoInicio = "";
-    await expect(fonte.salvar(dados)).rejects.toMatchObject(
-      mensagem("1º Bimestre: informe as datas de início e fim.")
-    );
-    dados.periodos[0].periodoInicio = "2026-05-01";
-    await expect(fonte.salvar(dados)).rejects.toMatchObject(
-      mensagem(
-        "1º Bimestre: a data de início não pode ser posterior à data de fim."
-      )
-    );
-    dados.periodos[0].periodoInicio = "2025-02-04";
-    await expect(fonte.salvar(dados)).rejects.toMatchObject(
-      mensagem(
-        "1º Bimestre: as datas devem pertencer ao ano do calendário (2026)."
-      )
-    );
-    await expect(fonte.salvar({ ...cadastro(), periodos: [] })).rejects.toMatchObject(
-      mensagem("Informe os 4 bimestres do calendário.")
-    );
-    const duplicados = cadastro();
-    duplicados.periodos[3].bimestre = 1;
-    await expect(fonte.salvar(duplicados)).rejects.toMatchObject(
-      mensagem("Informe os 4 bimestres do calendário.")
-    );
+  it.each([
+    {
+      dados: { mensagens: ["Primeiro erro.", "Segundo erro."], mensagem: "Mensagem geral." },
+      esperadas: ["Primeiro erro.", "Segundo erro."],
+    },
+    {
+      dados: { mensagens: [], mensagem: "Mensagem geral." },
+      esperadas: ["Mensagem geral."],
+    },
+    {
+      dados: { detalhes: [{ mensagem: "Erro do bimestre." }] },
+      esperadas: ["Erro do bimestre."],
+    },
+    {
+      dados: {},
+      esperadas: ["Não foi possível concluir a operação."],
+    },
+  ])("preserva as mensagens exibidas pela tela: $esperadas", async ({ dados, esperadas }) => {
+    cliente.get.mockRejectedValue({ response: { status: 400, data: dados } });
+    await expect(fonte.obterPorTipoCalendario(uuid)).rejects.toMatchObject({
+      message: esperadas.join("\n"),
+      response: { data: { mensagens: esperadas } },
+    });
   });
-
-  it("simula o calendário semestral apenas com dois bimestres", async () => {
-    const dados = {
-      ...cadastro(),
-      tipoCalendario: 4,
-      periodos: cadastro()
-        .periodos.slice(2)
-        .map((item, indice) => ({ ...item, bimestre: indice + 1 })),
-    };
-    expect((await fonte.salvar(dados)).periodos).toHaveLength(2);
-    expect(await fonte.obterPorTipoCalendario(4)).toBeNull();
+  it.each([
+    { campo: "periodo_fim", campos: { segundoBimestreDataFinal: "VALIDACAO: Data inválida." } },
+    {
+      campo: "bimestre",
+      campos: {
+        segundoBimestreDataInicial: "VALIDACAO: Data inválida.",
+        segundoBimestreDataFinal: "VALIDACAO: Data inválida.",
+      },
+    },
+  ])("preserva o destaque dos campos para $campo", async ({ campo, campos }) => {
+    cliente.put.mockRejectedValue({ response: { status: 400, data: {
+      detalhes: [{ mensagem: "Data inválida.", bimestre: 2, campo }],
+    } } });
+    await expect(fonte.salvar(cadastro(true))).rejects.toMatchObject({ campos });
   });
-
-  it("rejeita calendário desconhecido e bimestres fora de ordem cronológica", async () => {
-    await expect(fonte.obterPorTipoCalendario(999)).rejects.toMatchObject(
-      mensagem("Selecione um calendário válido.")
-    );
-    await expect(
-      fonte.salvar({ ...cadastro(), tipoCalendario: 999 })
-    ).rejects.toMatchObject(mensagem("Selecione um calendário válido."));
-    const dados = cadastro();
-    const primeiro = dados.periodos[0];
-    dados.periodos[0] = { ...dados.periodos[1], bimestre: 1 };
-    dados.periodos[1] = { ...primeiro, bimestre: 2 };
-    await expect(fonte.salvar(dados)).rejects.toMatchObject(
-      mensagem("Os bimestres devem seguir a ordem cronológica do calendário.")
-    );
+  it("propaga cancelamento e indisponibilidade de rede", async () => {
+    const falha = new Error("tokenExpirado");
+    cliente.get.mockRejectedValue(falha);
+    await expect(fonte.listarCalendarios()).rejects.toBe(falha);
   });
 });

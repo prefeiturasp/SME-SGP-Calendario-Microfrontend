@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,25 +9,67 @@ const mocks = vi.hoisted(() => ({
   confirmar: vi.fn(),
   sucesso: vi.fn(),
   exibirErrosApi: vi.fn(),
+  listar: vi.fn(),
+  excluir: vi.fn(),
+  erro: vi.fn(),
+  selecionarItems: undefined as undefined | ((itens: unknown[]) => void),
+  verificaSomenteConsulta: vi.fn(),
 }));
 
 vi.mock("~/core/config/alertas", () => ({
   confirmar: mocks.confirmar,
   sucesso: mocks.sucesso,
   exibirErrosApi: mocks.exibirErrosApi,
+  erro: mocks.erro,
 }));
 
-vi.mock("~/mocks/mockTipoEventos", () => ({
-  mockTipoEventos: [
-    { id: 1, descricao: "Reunião", letivo: 1, localOcorrencia: 2 },
-    { id: 2, descricao: "Prova", letivo: 2, localOcorrencia: 3 },
-    { id: 3, descricao: "Feriado", letivo: 3, localOcorrencia: 5 },
-  ],
+vi.mock("~/core/sessao", () => ({ verificaSomenteConsulta: mocks.verificaSomenteConsulta }));
+
+vi.mock("~/services/tipoEventoService", () => ({ tipoEventoService: { listar: mocks.listar, excluir: mocks.excluir } }));
+
+vi.mock("~/componentes/tipo-eventos/ListaPaginada", async (importarOriginal) => {
+  const original = await importarOriginal<typeof import("~/componentes/tipo-eventos/ListaPaginada")>();
+  return {
+    ListaPaginada: (props: Parameters<typeof original.ListaPaginada>[0]) => {
+      mocks.selecionarItems = props.selecionarItems;
+      return <original.ListaPaginada {...props} />;
+    },
+  };
+});
+
+vi.mock("~/componentes/ui/SelectCampo", () => ({
+  SelectCampo: ({
+    id,
+    lista,
+    value,
+    onChange,
+  }: {
+    id: string;
+    lista: { valor: number; descricao: string }[];
+    value: string;
+    onChange: (valor: string) => void;
+  }) => (
+    <select data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="" />
+      {lista.map((item) => (
+        <option key={item.valor} value={item.valor}>
+          {item.descricao}
+        </option>
+      ))}
+    </select>
+  ),
 }));
 
 import { TipoEventosListagem } from "./TipoEventosListagem";
 
-const ESPERA = { timeout: 4000 };
+const itens = [
+  { codigo_uuid: 1, descricao: "Reunião", letivo: 1, local_ocorrencia: 1 },
+  { codigo_uuid: 2, descricao: "Prova", letivo: 2, local_ocorrencia: 3 },
+  { codigo_uuid: 3, descricao: "Feriado", letivo: 3, local_ocorrencia: 5 },
+  { codigo_uuid: 4, descricao: "Sem cadastro", letivo: 9, local_ocorrencia: 9 },
+];
+
+const ultimaBusca = () => mocks.listar.mock.lastCall?.[0];
 
 const permissoesCompletas: PermissoesTela = {
   podeConsultar: true,
@@ -54,111 +96,224 @@ const renderizar = (permissoes: PermissoesTela = permissoesCompletas) => {
 };
 
 const botao = (id: string) => document.getElementById(id) as HTMLButtonElement;
-const checkboxDe = (texto: string) =>
-  screen.getByText(texto).closest("tr")?.querySelector("input[type=checkbox]") as HTMLElement;
+const linhaDe = (texto: string) => screen.getByText(texto).closest("tr") as HTMLElement;
+const checkboxDe = (texto: string) => linhaDe(texto).querySelector("input[type=checkbox]") as HTMLElement;
+const celulas = (texto: string) =>
+  [...linhaDe(texto).querySelectorAll("td:not(.ant-table-selection-column)")].map((c) => c.textContent);
+
+const renderizarCarregado = async (permissoes?: PermissoesTela) => {
+  const tela = renderizar(permissoes);
+  await screen.findByText("Reunião");
+  return tela;
+};
+
+const selecionarEExcluir = async (...nomes: string[]) => {
+  nomes.forEach((nome) => fireEvent.click(checkboxDe(nome)));
+  await waitFor(() => expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(false));
+  fireEvent.click(botao("SGP_BUTTON_EXCLUIR"));
+};
 
 describe("TipoEventosListagem", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.confirmar.mockResolvedValue(true);
+    mocks.excluir.mockResolvedValue({ status: 204 });
+    mocks.listar.mockResolvedValue({ status: 200, data: { itens, total_itens: itens.length } });
   });
 
-  it("exibe o título, as colunas e os tipos de evento com descrições traduzidas", async () => {
-    renderizar();
+  it("exibe o título, as colunas e as descrições traduzidas, com '-' para códigos desconhecidos", async () => {
+    await renderizarCarregado();
 
     expect(screen.getByRole("heading", { name: "Tipo de eventos" })).toBeTruthy();
-    expect(await screen.findByText("Reunião", {}, ESPERA)).toBeTruthy();
     expect(screen.getByText("Tipo de Evento")).toBeTruthy();
     expect(screen.getByText("Local de ocorrência", { selector: "th" })).toBeTruthy();
-
-    const linha = screen.getByText("Reunião").closest("tr") as HTMLElement;
-    expect(linha.textContent).toContain("DRE");
-    expect(linha.textContent).toContain("Sim");
-    expect((screen.getByText("Prova").closest("tr") as HTMLElement).textContent).toContain("SME");
-    expect((screen.getByText("Feriado").closest("tr") as HTMLElement).textContent).toContain("Todos");
-    expect((screen.getByText("Feriado").closest("tr") as HTMLElement).textContent).toContain("Opcional");
+    expect(celulas("Reunião")).toEqual(["Reunião", "UE", "Sim"]);
+    expect(celulas("Prova")).toEqual(["Prova", "SME", "Não"]);
+    expect(celulas("Feriado")).toEqual(["Feriado", "Todos", "Opcional"]);
+    expect(celulas("Sem cadastro")).toEqual(["Sem cadastro", "-", "-"]);
   });
 
-  it("navega ao voltar, criar novo e editar", async () => {
-    renderizar();
-    await screen.findByText("Reunião", {}, ESPERA);
+  it("verifica o modo somente consulta com as permissões da tela", async () => {
+    await renderizarCarregado();
+
+    expect(mocks.verificaSomenteConsulta).toHaveBeenCalledWith(permissoesCompletas);
+  });
+
+  it("navega para um novo cadastro", async () => {
+    await renderizarCarregado();
 
     fireEvent.click(botao("SGP_BUTTON_NOVO"));
+
     expect(screen.getByTestId("local").textContent).toBe(`${ROTAS.TIPO_EVENTOS}/novo`);
+  });
+
+  it("navega para o início ao voltar", async () => {
+    await renderizarCarregado();
 
     fireEvent.click(botao("SGP_BUTTON_VOLTAR"));
+
     expect(screen.getByTestId("local").textContent).toBe("/");
+  });
+
+  it("navega para a edição usando o código do item clicado", async () => {
+    await renderizarCarregado();
 
     fireEvent.click(screen.getByText("Prova"));
+
     expect(screen.getByTestId("local").textContent).toBe(`${ROTAS.TIPO_EVENTOS}/editar/2`);
   });
 
-  it("sem permissões de inclusão/alteração/exclusão, desabilita ações e não navega", async () => {
-    renderizar({ podeConsultar: true });
-    await screen.findByText("Reunião", {}, ESPERA);
+  it("sem permissões de inclusão, alteração e exclusão, desabilita ações e não navega", async () => {
+    await renderizarCarregado({ podeConsultar: true });
+    fireEvent.click(checkboxDe("Reunião"));
 
     expect(botao("SGP_BUTTON_NOVO").disabled).toBe(true);
     expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(true);
-
-    fireEvent.click(botao("SGP_BUTTON_NOVO"));
     fireEvent.click(screen.getByText("Prova"));
     expect(screen.getByTestId("local").textContent).toBe(ROTAS.TIPO_EVENTOS);
   });
 
-  it("mantém exclusão desabilitada até selecionar um item", async () => {
-    renderizar();
-    await screen.findByText("Reunião", {}, ESPERA);
+  it("mantém a exclusão desabilitada até selecionar um item", async () => {
+    await renderizarCarregado();
     expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(true);
 
     fireEvent.click(checkboxDe("Reunião"));
+
     await waitFor(() => expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(false));
   });
 
-  it("exclui os itens selecionados após confirmação e recarrega a lista", async () => {
-    renderizar();
-    await screen.findByText("Reunião", {}, ESPERA);
+  it("após confirmar a exclusão, avisa o sucesso, recarrega a lista e limpa a seleção", async () => {
+    await renderizarCarregado();
 
-    fireEvent.click(checkboxDe("Reunião"));
-    fireEvent.click(checkboxDe("Prova"));
-    await waitFor(() => expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(false));
-    fireEvent.click(botao("SGP_BUTTON_EXCLUIR"));
+    mocks.listar.mockClear();
 
-    await waitFor(() => expect(mocks.confirmar).toHaveBeenCalledTimes(1));
-    const args = mocks.confirmar.mock.calls[0];
-    expect(args[0]).toBe("Atenção");
-    expect(args[1]).toBe("Reunião, Prova");
-    expect(args[3]).toBe("Excluir");
-    expect(args[4]).toBe("Cancelar");
+    await selecionarEExcluir("Reunião", "Prova");
 
     await waitFor(() =>
       expect(mocks.sucesso).toHaveBeenCalledWith("Tipos de evento deletados com sucesso!"),
     );
-    await waitFor(() => expect(screen.queryByText("Reunião")).toBeNull(), ESPERA);
-    expect(screen.queryByText("Prova")).toBeNull();
-    expect(await screen.findByText("Feriado")).toBeTruthy();
+    expect(mocks.confirmar.mock.calls[0].slice(0, 5)).toEqual([
+      "Atenção",
+      "Reunião, Prova",
+      "Você tem certeza que deseja excluir estes itens?",
+      "Excluir",
+      "Cancelar",
+    ]);
+    await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(1));
+    expect(mocks.excluir).toHaveBeenCalledWith({ codigos_uuid: [1, 2] });
+    await waitFor(() => expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(true));
   });
 
-  it("não exclui quando a confirmação é cancelada", async () => {
+  it("não exclui nem recarrega quando a confirmação é cancelada", async () => {
     mocks.confirmar.mockResolvedValue(false);
-    renderizar();
-    await screen.findByText("Reunião", {}, ESPERA);
+    await renderizarCarregado();
+    mocks.listar.mockClear();
 
-    fireEvent.click(checkboxDe("Reunião"));
-    await waitFor(() => expect(botao("SGP_BUTTON_EXCLUIR").disabled).toBe(false));
-    fireEvent.click(botao("SGP_BUTTON_EXCLUIR"));
+    await selecionarEExcluir("Reunião");
 
     await waitFor(() => expect(mocks.confirmar).toHaveBeenCalled());
+    expect(mocks.excluir).not.toHaveBeenCalled();
     expect(mocks.sucesso).not.toHaveBeenCalled();
-    expect(screen.getByText("Reunião")).toBeTruthy();
+    expect(mocks.listar).not.toHaveBeenCalled();
   });
 
-  it("filtra pela busca por descrição após o debounce", async () => {
-    renderizar();
-    await screen.findByText("Reunião", {}, ESPERA);
+  it("exibe o erro da API quando a exclusão falha, sem recarregar", async () => {
+    const falha = new Error("falhou");
+    mocks.excluir.mockRejectedValue(falha);
+    await renderizarCarregado();
+    mocks.listar.mockClear();
 
-    fireEvent.change(screen.getByPlaceholderText("Buscar..."), { target: { value: "prov" } });
+    await selecionarEExcluir("Reunião");
 
-    await waitFor(() => expect(screen.queryByText("Reunião")).toBeNull(), { timeout: 5000 });
-    expect(screen.getByText("Prova")).toBeTruthy();
+    await waitFor(() => expect(mocks.exibirErrosApi).toHaveBeenCalledWith(falha));
+    expect(mocks.sucesso).not.toHaveBeenCalled();
+    expect(mocks.listar).not.toHaveBeenCalled();
+  });
+
+  it("recusa a exclusão se a seleção incluir um tipo com eventos", async () => {
+    await renderizarCarregado();
+    act(() =>
+      mocks.selecionarItems?.([
+        { codigo_uuid: "1", descricao: "Reunião", possui_eventos: false },
+        { codigo_uuid: "2", descricao: "Prova", possui_eventos: true },
+      ]),
+    );
+
+    fireEvent.click(botao("SGP_BUTTON_EXCLUIR"));
+
+    expect(mocks.erro).toHaveBeenCalledWith(
+      "Não é possível excluir tipos de evento que estão associados a eventos.",
+    );
+    expect(mocks.confirmar).not.toHaveBeenCalled();
+    expect(mocks.excluir).not.toHaveBeenCalled();
+  });
+
+  it("lista os nomes selecionados no conteúdo da confirmação", async () => {
+    mocks.confirmar.mockResolvedValue(false);
+    await renderizarCarregado();
+
+    await selecionarEExcluir("Reunião", "Prova");
+
+    await waitFor(() => expect(mocks.confirmar).toHaveBeenCalled());
+    const conteudo = render(<>{mocks.confirmar.mock.calls[0][5]}</>);
+    expect([...conteudo.container.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "Reunião",
+      "Prova",
+    ]);
+  });
+
+  it("combina os filtros de local, letivo e descrição na mesma busca", async () => {
+    await renderizarCarregado();
+
+    fireEvent.change(screen.getByTestId("select-local-ocorrencia"), { target: { value: "3" } });
+    fireEvent.change(screen.getByTestId("select-letivo"), { target: { value: "2" } });
+    fireEvent.change(screen.getByPlaceholderText("Buscar por descrição..."), {
+      target: { value: "prova" },
+    });
+
+    await waitFor(
+      () =>
+        expect(ultimaBusca()).toMatchObject({ local_ocorrencia: 3, letivo: 2, descricao: "prova" }),
+      { timeout: 4000 },
+    );
+  });
+
+  it.each([
+    ["select-local-ocorrencia", "local_ocorrencia"],
+    ["select-letivo", "letivo"],
+  ])("filtra e limpa o filtro pelo campo %s", async (campo, parametro) => {
+    await renderizarCarregado();
+
+    fireEvent.change(screen.getByTestId(campo), { target: { value: "3" } });
+    await waitFor(() => expect(ultimaBusca()[parametro]).toBe(3));
+    await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeNull());
+
+    fireEvent.change(screen.getByTestId(campo), { target: { value: "" } });
+    await waitFor(() => expect(ultimaBusca()[parametro]).toBeFalsy());
+  });
+
+  it("busca por descrição uma única vez, após o debounce da digitação", async () => {
+    await renderizarCarregado();
+    const campo = screen.getByPlaceholderText("Buscar por descrição...");
+    mocks.listar.mockClear();
+
+    fireEvent.change(campo, { target: { value: "pr" } });
+    fireEvent.change(campo, { target: { value: "prov" } });
+    expect(mocks.listar).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(ultimaBusca()?.descricao).toBe("prov"), { timeout: 4000 });
+    expect(mocks.listar).toHaveBeenCalledTimes(1);
+  });
+
+  it("não refaz a busca quando a descrição volta ao valor anterior antes do debounce terminar", async () => {
+    await renderizarCarregado();
+    const campo = screen.getByPlaceholderText("Buscar por descrição...");
+    mocks.listar.mockClear();
+
+    fireEvent.change(campo, { target: { value: "pr" } });
+    fireEvent.change(campo, { target: { value: "" } });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+
+    expect(mocks.listar).not.toHaveBeenCalled();
   });
 });

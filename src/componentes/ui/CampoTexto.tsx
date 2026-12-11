@@ -35,14 +35,14 @@ export const CampoTexto = ({
   const erroCampo = form.errors[name];
   const mensagem = form.touched[name] && typeof erroCampo === "string" ? erroCampo : undefined;
   const valor = textoDoCampo(form.values[name]);
-  
+
   const alterar = (evento: { target: { value: string } }) => {
     void form.setFieldValue(name, evento.target.value);
     void form.setFieldTouched(name, true, false);
     onChange?.(evento.target.value);
   };
 
-  
+
   return (
     <div className={mensagem ? "campo-invalido" : undefined}>
       <label className="campo-label" htmlFor={id || name}>
@@ -54,21 +54,21 @@ export const CampoTexto = ({
           id={id || name}
           placeholder={placeholder}
           disabled={desabilitado}
-           maxLength={maxlength}
+          maxLength={maxlength}
           value={valor}
           onChange={alterar}
         />
       ) : (
         <Input.TextArea
-        id={id || name}
-        rows={rows}
-        disabled={desabilitado}
-        value={valor}
-        onChange={alterar}
-        placeholder={placeholder}
-        maxLength={maxlength}
-        style={{ resize: "none" }}
-      />
+          id={id || name}
+          rows={rows}
+          disabled={desabilitado}
+          value={valor}
+          onChange={alterar}
+          placeholder={placeholder}
+          maxLength={maxlength}
+          style={{ resize: "none" }}
+        />
       )}
       {mensagem && <div className="campo-erro">{mensagem}</div>}
     </div>

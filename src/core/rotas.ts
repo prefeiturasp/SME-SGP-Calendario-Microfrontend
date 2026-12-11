@@ -21,6 +21,9 @@ const PREFIXO_EDICAO_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/editar/`;
 export const ehRotaNovoTipoFeriado = (caminho: string) =>
   semBarraFinal(caminho) === `${ROTAS.TIPO_FERIADO}/novo`;
 
+export const ehRotaNovoEvento = (caminho: string) =>
+  semBarraFinal(caminho).startsWith(`${ROTAS.EVENTOS}/novo`);
+
 export const ehRotaNovaReabertura = (caminho: string) =>
   caminho.startsWith(`${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo`);
 

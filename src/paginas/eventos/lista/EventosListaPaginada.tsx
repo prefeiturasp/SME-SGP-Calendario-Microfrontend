@@ -4,7 +4,7 @@ import { ListaPaginada, type BuscarLista } from "../../../componentes/ui/ListaPa
 import { OPCAO_TODOS, ROTAS, StatusEvento } from "../../../core/constantes";
 import { formatarDia } from "../../../core/datas";
 import { useDestino } from "../../../core/endereco";
-import type { FiltroEventos } from "../../../mocks/CalendarioEscolar/Eventos/lista";
+import type { FiltroEventos } from "../../../types/eventos";
 import { eventoService } from "../../../services/eventoService";
 import { useEventosLista } from "./EventosListaContext";
 
@@ -74,7 +74,7 @@ const EventosListaPaginada = () => {
       return;
     }
     setFiltro({
-      tipoCalendarioId: calendarioSelecionado.id,
+      tipoCalendarioId: String(calendarioSelecionado.id),
       dreId: codigoDre === OPCAO_TODOS ? "" : codigoDre,
       ueId: codigoUe === OPCAO_TODOS ? "" : codigoUe,
       ehTodasDres: codigoDre === OPCAO_TODOS,

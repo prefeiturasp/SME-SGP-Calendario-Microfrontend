@@ -208,6 +208,43 @@ describe("EventosCadastro — fluxos de gravação", () => {
     expect(servico.salvar).toHaveBeenCalledTimes(1);
   });
 
+  it("erro de campo devolvido pela API aparece no campo", async () => {
+    const falha = {
+      response: {
+        status: 400,
+        data: {
+          codigo: "VALIDACAO",
+          mensagens: ["Nome recusado pela regra fictícia."],
+          erros: [{ campo: "nome", mensagem: "Nome recusado pela regra fictícia." }],
+        },
+      },
+    };
+    servico.salvar.mockRejectedValueOnce(falha as never);
+    await abrirEdicao();
+    await editarNome();
+
+    clicarAlterar();
+
+    await waitFor(() => expect(exibirErrosApi).toHaveBeenCalledWith(falha, true));
+    expect(await screen.findByText("Nome recusado pela regra fictícia.")).toBeTruthy();
+  });
+
+  it("resultado com mais de uma linha abre o retorno em vez do aviso simples", async () => {
+    servico.salvar.mockReturnValue(
+      resposta([
+        { mensagem: "Evento alterado com sucesso.", sucesso: true },
+        { mensagem: "Data fictícia recusada.", sucesso: false },
+      ]) as never,
+    );
+    await abrirEdicao();
+    await editarNome();
+
+    clicarAlterar();
+
+    expect(await screen.findByText(/Data fictícia recusada\./)).toBeTruthy();
+    expect(sucesso).not.toHaveBeenCalled();
+  });
+
   it("evento de série: confirmar a atualização envia AlterarARecorrenciaCompleta", async () => {
     servico.salvar.mockReturnValue(resposta(SUCESSO_ALTERADO) as never);
     await abrirEdicao({ recorrenciaEventos: { padrao: "1" } });
@@ -335,12 +372,14 @@ describe("EventosCadastro — cancelar, voltar e excluir", () => {
   });
 
   it("exclui o evento depois da confirmação", async () => {
-    servico.deletar.mockReturnValue(resposta([5]) as never);
+    servico.deletar.mockReturnValue(
+      resposta([{ mensagem: "Eventos excluídos com sucesso.", sucesso: true }]) as never,
+    );
     await abrirEdicao();
 
     fireEvent.click(botaoExcluir());
 
-    await waitFor(() => expect(servico.deletar).toHaveBeenCalledWith([5]));
+    await waitFor(() => expect(servico.deletar).toHaveBeenCalledWith(["5"]));
     expect(confirmarMock).toHaveBeenCalledWith(
       "Excluir evento",
       "",
@@ -430,11 +469,29 @@ describe("EventosCadastro — bloqueios", () => {
 
   it("autor do evento mantém Excluir habilitado mesmo sem a permissão por abrangência", async () => {
     await abrirEdicao(
-      { podeAlterarExcluirPorPerfilAbrangencia: false, criadoRF: "0000009" },
+      { podeAlterarExcluirPorPerfilAbrangencia: false, criadoRF: "0000009", dreId: "100000" },
       SEM_PERFIL_DE_REDE,
     );
 
     await waitFor(() => expect(botaoExcluir().disabled).toBe(false));
+  });
+
+  it("evento de toda a rede só é excluído pela SME, mesmo pelo autor", async () => {
+    await abrirEdicao({ criadoRF: "0000009", dreId: null }, SEM_PERFIL_DE_REDE);
+
+    await waitFor(() => expect(botaoExcluir().disabled).toBe(true));
+  });
+
+  it("exclusão recusada mostra o motivo e fica na tela", async () => {
+    servico.deletar.mockReturnValue(
+      resposta([{ mensagem: "Evento fora da abrangência.", sucesso: false }]) as never,
+    );
+    await abrirEdicao();
+
+    fireEvent.click(botaoExcluir());
+
+    await waitFor(() => expect(servico.deletar).toHaveBeenCalledWith(["5"]));
+    expect(sucesso).not.toHaveBeenCalled();
   });
 
   it("evento liberado habilita Excluir e deixa Alterar para depois da edição", async () => {
