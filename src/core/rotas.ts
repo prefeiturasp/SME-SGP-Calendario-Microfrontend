@@ -24,6 +24,9 @@ export const ehRotaNovoTipoFeriado = (caminho: string) =>
 export const ehRotaNovoEvento = (caminho: string) =>
   semBarraFinal(caminho).startsWith(`${ROTAS.EVENTOS}/novo`);
 
+export const ehRotaNovaReabertura = (caminho: string) =>
+  caminho.startsWith(`${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo`);
+
 export const ehRotaCadastroTipoFeriado = (caminho: string) =>
   caminho === `${ROTAS.TIPO_FERIADO}/novo` ||
   (caminho.startsWith(PREFIXO_EDICAO_TIPO_FERIADO) &&
@@ -50,9 +53,7 @@ export const resolverTela = (pathname: string): TelaCalendario | null => {
     return "periodo-fechamento-abertura";
   }
 
-  if (caminho.startsWith(`${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo`)) {
-    return "periodo-fechamento-reabertura-cadastro";
-  }
+  if (ehRotaNovaReabertura(caminho)) return "periodo-fechamento-reabertura-cadastro";
 
   if (caminho.startsWith(`${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/editar`)) {
     return "periodo-fechamento-reabertura-cadastro";

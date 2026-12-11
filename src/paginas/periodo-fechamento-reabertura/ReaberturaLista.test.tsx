@@ -6,7 +6,13 @@ import * as alertas from "../../core/config/alertas";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
+import { tokenComPermissoes } from "../../test/token";
 import ReaberturaLista from "./ReaberturaLista";
+
+vi.mock("../../services/fechamentoReaberturaApi", async () => ({
+  fechamentoReaberturaApi: (await import("../../mocks/fechamentoReaberturaMock"))
+    .fechamentoReaberturaMock,
+}));
 
 vi.mock("../../core/config/alertas", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../core/config/alertas")>()),
@@ -39,7 +45,8 @@ const renderizar = (permissoes: PermissoesTela = todas) =>
           logado: true,
           possuiPerfilSme: true,
           possuiPerfilSmeOuDre: true,
-          permissoes: { [rota]: permissoes },
+          token: tokenComPermissoes(rota, permissoes),
+          permissoes: { [rota]: todas },
         },
       })}
     >
@@ -163,6 +170,21 @@ describe("lista de reaberturas", () => {
     expect(screen.getByText(reaberturaRede)).toBeTruthy();
   });
 
+  it("recarrega a lista quando a API exclui sem corpo", async () => {
+    vi.spyOn(fechamentoReaberturaService, "deletar").mockResolvedValue({
+      data: "Exclusão efetuada com sucesso.",
+      status: 204,
+    });
+    const listar = vi.spyOn(fechamentoReaberturaService, "listar");
+    renderizar();
+    await excluirReaberturaDaRede();
+
+    await waitFor(() =>
+      expect(alertas.sucesso).toHaveBeenCalledWith("Exclusão efetuada com sucesso."),
+    );
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+  });
+
   it("não exclui quando a confirmação é cancelada", async () => {
     const deletar = vi.spyOn(fechamentoReaberturaService, "deletar");
     vi.mocked(alertas.confirmar).mockResolvedValue(false);
@@ -233,7 +255,7 @@ describe("lista de reaberturas", () => {
     expect(rotaAtual()).toBe("/");
   });
 
-  it("bloqueia as ações no perfil somente de consulta", async () => {
+  it("bloqueia as ações no perfil somente de consulta mesmo com o menu liberando tudo", async () => {
     renderizar({ podeConsultar: true });
     await excluirReaberturaDaRede();
 

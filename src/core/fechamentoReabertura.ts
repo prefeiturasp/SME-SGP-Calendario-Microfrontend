@@ -3,8 +3,14 @@ import type { Abrangencia } from "./regras/reabertura";
 
 export type RespostaFonte<T> = { data: T; status: number };
 
+export const MENSAGENS_REABERTURA = {
+  cadastrada: "Reabertura de Fechamento cadastrada com sucesso.",
+  alterada: "Reabertura de Fechamento alterada com sucesso.",
+  excluida: "Exclusão efetuada com sucesso.",
+} as const;
+
 export type ReaberturaDetalhe = {
-  id: number;
+  id: number | string;
   tipoCalendarioId: number | string;
   dreCodigo?: string;
   ueCodigo?: string;

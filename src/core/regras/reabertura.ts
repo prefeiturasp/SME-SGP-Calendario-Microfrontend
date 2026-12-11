@@ -1,4 +1,4 @@
-import { OPCAO_TODOS, comoLista } from "../constantes";
+import { OPCAO_TODOS, comoLista, ehEjaOuCelp, type TipoCalendario } from "../constantes";
 import { formatarDia, paraDia } from "../datas";
 import type {
   CadastroReabertura,
@@ -73,20 +73,25 @@ export const bimestresParaSalvar = (
   return selecionados.map(Number);
 };
 
-export const montarListaBimestres = (ejaOuCelp: boolean) => {
-  const lista = [
-    { valor: "1", descricao: "Primeiro Bimestre" },
-    { valor: "2", descricao: "Segundo Bimestre" },
-  ];
-  if (!ejaOuCelp) {
-    lista.push(
-      { valor: "3", descricao: "Terceiro Bimestre" },
-      { valor: "4", descricao: "Quarto Bimestre" },
-    );
-  }
-  lista.push({ valor: OPCAO_TODOS, descricao: "Todos" });
-  return lista;
-};
+const ULTIMO_ANO_COM_QUATRO_BIMESTRES_SEMESTRAIS = 2021;
+
+export const quantidadeBimestres = (
+  calendario?: Pick<TipoCalendario, "modalidadeLegada" | "anoLetivo"> | null,
+) =>
+  ehEjaOuCelp(calendario?.modalidadeLegada) &&
+  (calendario?.anoLetivo ?? Infinity) > ULTIMO_ANO_COM_QUATRO_BIMESTRES_SEMESTRAIS
+    ? 2
+    : 4;
+
+const NOMES_BIMESTRES = ["Primeiro", "Segundo", "Terceiro", "Quarto"];
+
+export const montarListaBimestres = (quantidade: number) => [
+  ...NOMES_BIMESTRES.slice(0, quantidade).map((nome, indice) => ({
+    valor: String(indice + 1),
+    descricao: `${nome} Bimestre`,
+  })),
+  { valor: OPCAO_TODOS, descricao: "Todos" },
+];
 
 const contextoReabertura = (dreCodigo?: string, ueCodigo?: string) => {
   if (ueCodigo) return `ue:${ueCodigo}`;

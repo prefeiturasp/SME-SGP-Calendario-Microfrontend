@@ -6,7 +6,13 @@ import * as alertas from "../../core/config/alertas";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
+import { tokenComPermissoes } from "../../test/token";
 import ReaberturaCadastro from "./ReaberturaCadastro";
+
+vi.mock("../../services/fechamentoReaberturaApi", async () => ({
+  fechamentoReaberturaApi: (await import("../../mocks/fechamentoReaberturaMock"))
+    .fechamentoReaberturaMock,
+}));
 
 vi.mock("../../core/config/alertas", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../core/config/alertas")>()),
@@ -44,7 +50,8 @@ const renderizar = (
           logado: true,
           possuiPerfilSme: perfilSme,
           possuiPerfilSmeOuDre: perfilSme,
-          permissoes: { [rota]: permissoes },
+          token: tokenComPermissoes(rota, permissoes),
+          permissoes: { [rota]: todas },
         },
       })}
     >
@@ -168,6 +175,23 @@ describe("cadastro de reabertura", () => {
       fim: new Date(2026, 11, 10),
       bimestres: [1, 2, 3, 4],
     });
+    expect(rotaAtual()).toBe(rota);
+  });
+
+  it("conclui o cadastro quando a API responde 201", async () => {
+    vi.mocked(fechamentoReaberturaService.salvar).mockResolvedValue({
+      data: "Reabertura de Fechamento cadastrada com sucesso.",
+      status: 201,
+    });
+    await abrirCadastroDaRede();
+    await preencherPeriodo("01/12/2026", "10/12/2026");
+    fireEvent.click(botao("Cadastrar"));
+
+    await waitFor(() =>
+      expect(alertas.sucesso).toHaveBeenCalledWith(
+        "Reabertura de Fechamento cadastrada com sucesso.",
+      ),
+    );
     expect(rotaAtual()).toBe(rota);
   });
 
@@ -395,6 +419,20 @@ describe("alteração de reabertura", () => {
     expect(rotaAtual()).toBe(rota);
   });
 
+  it("conclui a exclusão quando a API responde sem corpo", async () => {
+    vi.mocked(fechamentoReaberturaService.deletar).mockResolvedValue({
+      data: "Exclusão efetuada com sucesso.",
+      status: 204,
+    });
+    await abrirAlteracao(1, reaberturaRede);
+    fireEvent.click(botao("Excluir"));
+
+    await waitFor(() =>
+      expect(alertas.sucesso).toHaveBeenCalledWith("Exclusão efetuada com sucesso."),
+    );
+    expect(rotaAtual()).toBe(rota);
+  });
+
   it("não exclui quando a confirmação é cancelada", async () => {
     vi.mocked(alertas.confirmar).mockResolvedValue(false);
     await abrirAlteracao(1, reaberturaRede);
@@ -438,7 +476,7 @@ describe("alteração de reabertura", () => {
     expect(screen.getByText(/^Aprovado por Pessoa de teste em 01\/06\/2026/)).toBeTruthy();
   });
 
-  it("bloqueia os campos e as ações no perfil somente de consulta", async () => {
+  it("bloqueia os campos e as ações no perfil somente de consulta mesmo com o menu liberando tudo", async () => {
     renderizar("/editar/1", { permissoes: { podeConsultar: true } });
     await waitFor(() => expect(campo("Descrição*").value).toBe(reaberturaRede));
 
