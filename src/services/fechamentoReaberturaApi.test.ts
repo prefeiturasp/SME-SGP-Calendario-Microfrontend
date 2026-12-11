@@ -1,13 +1,29 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { definirUrlApiCalendario } from "../config";
 import { ModalidadeTipoCalendario } from "../core/constantes";
 import { MENSAGENS_REABERTURA } from "../core/fechamentoReabertura";
+
+vi.mock("../core/servico/apiSgp", () => ({
+  getSgp: vi.fn(),
+  postSgp: vi.fn(),
+  putSgp: vi.fn(),
+  deleteSgp: vi.fn(),
+}));
+
+import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import { criarFonteApiFechamentoReabertura } from "./fechamentoReaberturaApi";
 
+const get = vi.mocked(getSgp);
+const post = vi.mocked(postSgp);
+const put = vi.mocked(putSgp);
+const remover = vi.mocked(deleteSgp);
+
+const BASE = "https://calendario.test/api/v1";
+const config = { baseURL: BASE };
 const CODIGO = "5b1f3c2a-8d4e-4f6a-9b7c-1d2e3f4a5b6c";
 const OUTRO_CODIGO = "6c2a4d3b-9e5f-4a7b-8c9d-2e3f4a5b6c7d";
 const CALENDARIO = "7d3b5e4c-0f6a-4b8c-9d0e-3f4a5b6c7d8e";
 
-const criarCliente = () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() });
 const criarDependencias = () => ({
   calendarios: {
     obterTiposCalendarioAutoComplete: vi.fn(),
@@ -15,10 +31,9 @@ const criarDependencias = () => ({
   },
   abrangencias: { buscarDres: vi.fn(), buscarUes: vi.fn() },
 });
-const criarFonte = (
-  cliente = criarCliente(),
-  dependencias = criarDependencias(),
-) => criarFonteApiFechamentoReabertura(cliente, dependencias);
+const criarFonte = (dependencias = criarDependencias()) =>
+  criarFonteApiFechamentoReabertura(dependencias);
+const respostaHttp = (status: number, data: unknown) => ({ status, data }) as never;
 const falhaHttp = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status code ${status}`), {
     response: { status, data },
@@ -60,24 +75,28 @@ const cadastro = {
   bimestres: [1, 2],
 };
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  definirUrlApiCalendario(`${BASE}/`);
+});
+
 describe("leitura da API de reaberturas", () => {
   it("lista o escopo do filtro e converte os itens", async () => {
-    const cliente = criarCliente();
-    cliente.get.mockResolvedValue({
-      status: 200,
-      data: {
+    get.mockResolvedValue(
+      respostaHttp(200, {
         itens: [itemApi, { ...itemApi, codigo_uuid: OUTRO_CODIGO, descricao: null, bimestres: [2], quantidade_bimestres_calendario: 2 }],
         total_itens: 12,
-      },
-    });
+      }),
+    );
 
-    const resposta = await criarFonte(cliente).listar(2, 10, {
+    const resposta = await criarFonte().listar(2, 10, {
       tipoCalendarioId: CALENDARIO,
       dreCodigo: "108100",
       ueCodigo: "",
     });
 
-    expect(cliente.get).toHaveBeenCalledWith("/reaberturas/", {
+    expect(get).toHaveBeenCalledWith("/reaberturas/", {
+      ...config,
       params: {
         tipo_calendario_uuid: CALENDARIO,
         dre_codigo: "108100",
@@ -103,12 +122,11 @@ describe("leitura da API de reaberturas", () => {
   });
 
   it("consulta o detalhe pelo código com a barra final", async () => {
-    const cliente = criarCliente();
-    cliente.get.mockResolvedValue({ status: 200, data: detalheApi });
+    get.mockResolvedValue(respostaHttp(200, detalheApi));
 
-    const resposta = await criarFonte(cliente).obterPorId(CODIGO);
+    const resposta = await criarFonte().obterPorId(CODIGO);
 
-    expect(cliente.get).toHaveBeenCalledWith(`/reaberturas/${CODIGO}/`);
+    expect(get).toHaveBeenCalledWith(`/reaberturas/${CODIGO}/`, config);
     expect(resposta.data).toEqual({
       id: CODIGO,
       tipoCalendarioId: CALENDARIO,
@@ -128,13 +146,9 @@ describe("leitura da API de reaberturas", () => {
   });
 
   it("deixa DRE e UE indefinidas na reabertura da rede", async () => {
-    const cliente = criarCliente();
-    cliente.get.mockResolvedValue({
-      status: 200,
-      data: { ...detalheApi, dre_codigo: null, ue_codigo: null },
-    });
+    get.mockResolvedValue(respostaHttp(200, { ...detalheApi, dre_codigo: null, ue_codigo: null }));
 
-    const { data } = await criarFonte(cliente).obterPorId(CODIGO);
+    const { data } = await criarFonte().obterPorId(CODIGO);
 
     expect(data.dreCodigo).toBeUndefined();
     expect(data.ueCodigo).toBeUndefined();
@@ -143,72 +157,74 @@ describe("leitura da API de reaberturas", () => {
 
 describe("gravação pela API de reaberturas", () => {
   it("cadastra com as datas no formato da API e a rede sem DRE e UE", async () => {
-    const cliente = criarCliente();
-    cliente.post.mockResolvedValue({ status: 201, data: detalheApi });
+    post.mockResolvedValue(respostaHttp(201, detalheApi));
 
-    const resposta = await criarFonte(cliente).salvar(cadastro);
+    const resposta = await criarFonte().salvar(cadastro);
 
-    expect(cliente.post).toHaveBeenCalledWith("/reaberturas/", {
-      tipo_calendario_uuid: CALENDARIO,
-      dre_codigo: null,
-      ue_codigo: null,
-      descricao: "Reabertura da rede",
-      data_inicio: "2026-07-04",
-      data_fim: "2026-09-14",
-      bimestres: [1, 2],
-    });
+    expect(post).toHaveBeenCalledWith(
+      "/reaberturas/",
+      {
+        tipo_calendario_uuid: CALENDARIO,
+        dre_codigo: null,
+        ue_codigo: null,
+        descricao: "Reabertura da rede",
+        data_inicio: "2026-07-04",
+        data_fim: "2026-09-14",
+        bimestres: [1, 2],
+      },
+      config,
+    );
     expect(resposta).toEqual({ data: MENSAGENS_REABERTURA.cadastrada, status: 201 });
   });
 
   it("altera pelo código com a barra final", async () => {
-    const cliente = criarCliente();
-    cliente.put.mockResolvedValue({ status: 200, data: detalheApi });
+    put.mockResolvedValue(respostaHttp(200, detalheApi));
 
-    const resposta = await criarFonte(cliente).salvar({
+    const resposta = await criarFonte().salvar({
       ...cadastro,
       id: CODIGO,
       dreCodigo: "108100",
       ueCodigo: "094765",
     });
 
-    expect(cliente.put).toHaveBeenCalledWith(
+    expect(put).toHaveBeenCalledWith(
       `/reaberturas/${CODIGO}/`,
       expect.objectContaining({ dre_codigo: "108100", ue_codigo: "094765" }),
+      config,
     );
-    expect(cliente.post).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
     expect(resposta).toEqual({ data: MENSAGENS_REABERTURA.alterada, status: 200 });
   });
 
   it("exclui o lote pelo corpo da requisição", async () => {
-    const cliente = criarCliente();
-    cliente.delete.mockResolvedValue({ status: 204, data: "" });
+    remover.mockResolvedValue(respostaHttp(204, ""));
 
-    const resposta = await criarFonte(cliente).deletar([CODIGO, OUTRO_CODIGO]);
+    const resposta = await criarFonte().deletar([CODIGO, OUTRO_CODIGO]);
 
-    expect(cliente.delete).toHaveBeenCalledWith("/reaberturas/", {
-      data: { codigos_uuid: [CODIGO, OUTRO_CODIGO] },
-    });
+    expect(remover).toHaveBeenCalledWith(
+      "/reaberturas/",
+      { codigos_uuid: [CODIGO, OUTRO_CODIGO] },
+      config,
+    );
     expect(resposta).toEqual({ data: MENSAGENS_REABERTURA.excluida, status: 204 });
   });
 });
 
 describe("erros da API de reaberturas", () => {
   it("mostra a mensagem do erro de regra", async () => {
-    const cliente = criarCliente();
     const mensagem =
       "Não é possível persistir pois já existe uma reabertura cadastrada que começa em 04/07/2026 e termina em 14/09/2026";
-    cliente.post.mockRejectedValue(
+    post.mockRejectedValue(
       falhaHttp(400, { codigo: "SOBREPOSICAO_REABERTURA", mensagem, erros: [] }),
     );
 
-    await expect(criarFonte(cliente).salvar(cadastro)).rejects.toMatchObject(
+    await expect(criarFonte().salvar(cadastro)).rejects.toMatchObject(
       respostaDeErro(400, "SOBREPOSICAO_REABERTURA", [mensagem]),
     );
   });
 
   it("mostra a mensagem de cada campo inválido", async () => {
-    const cliente = criarCliente();
-    cliente.put.mockRejectedValue(
+    put.mockRejectedValue(
       falhaHttp(400, {
         codigo: "VALIDACAO",
         mensagem: "Existem campos inválidos.",
@@ -219,7 +235,7 @@ describe("erros da API de reaberturas", () => {
       }),
     );
 
-    await expect(criarFonte(cliente).salvar({ ...cadastro, id: CODIGO })).rejects.toMatchObject(
+    await expect(criarFonte().salvar({ ...cadastro, id: CODIGO })).rejects.toMatchObject(
       respostaDeErro(400, "VALIDACAO", [
         "Formato de data inválido.",
         "Informe os bimestres como números inteiros.",
@@ -228,36 +244,33 @@ describe("erros da API de reaberturas", () => {
   });
 
   it("mantém as mensagens da recusa de acesso", async () => {
-    const cliente = criarCliente();
     const recusa = {
       codigo: "PERMISSION_DENIED",
       mensagens: ["O perfil ativo não tem permissão para esta ação."],
     };
-    cliente.get.mockRejectedValue(falhaHttp(403, recusa));
+    get.mockRejectedValue(falhaHttp(403, recusa));
 
     await expect(
-      criarFonte(cliente).listar(1, 10, { tipoCalendarioId: CALENDARIO }),
+      criarFonte().listar(1, 10, { tipoCalendarioId: CALENDARIO }),
     ).rejects.toMatchObject(respostaDeErro(403, recusa.codigo, recusa.mensagens));
   });
 
   it("traduz o 404 da reabertura inexistente", async () => {
-    const cliente = criarCliente();
     const mensagem = "Não foi possível localizar esta Reabertura de Fechamento.";
-    cliente.get.mockRejectedValue(
+    get.mockRejectedValue(
       falhaHttp(404, { codigo: "REABERTURA_NAO_ENCONTRADA", mensagem, erros: [] }),
     );
 
-    await expect(criarFonte(cliente).obterPorId(CODIGO)).rejects.toMatchObject(
+    await expect(criarFonte().obterPorId(CODIGO)).rejects.toMatchObject(
       respostaDeErro(404, "REABERTURA_NAO_ENCONTRADA", [mensagem]),
     );
   });
 
   it("repassa a falha sem resposta HTTP", async () => {
-    const cliente = criarCliente();
     const quedaDeRede = new Error("Network Error");
-    cliente.delete.mockRejectedValue(quedaDeRede);
+    remover.mockRejectedValue(quedaDeRede);
 
-    await expect(criarFonte(cliente).deletar([CODIGO])).rejects.toBe(quedaDeRede);
+    await expect(criarFonte().deletar([CODIGO])).rejects.toBe(quedaDeRede);
   });
 });
 
@@ -269,7 +282,7 @@ describe("dados auxiliares das telas de reabertura", () => {
       data: calendarios,
     });
 
-    const resposta = await criarFonte(criarCliente(), dependencias).listarCalendarios("2026");
+    const resposta = await criarFonte(dependencias).listarCalendarios("2026");
 
     expect(dependencias.calendarios.obterTiposCalendarioAutoComplete).toHaveBeenCalledWith("2026");
     expect(resposta.data).toBe(calendarios);
@@ -287,7 +300,7 @@ describe("dados auxiliares das telas de reabertura", () => {
         ],
       });
 
-    const resposta = await criarFonte(criarCliente(), dependencias).listarUes("108100", {
+    const resposta = await criarFonte(dependencias).listarUes("108100", {
       id: CALENDARIO,
       descricao: "Calendário EJA",
       modalidadeLegada: ModalidadeTipoCalendario.EJA,

@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { criarRecusa, criarRecusaComCodigo } from "../core/tipoFeriado";
-import { criarFonteApiTiposFeriado } from "./tipoFeriadoApi";
+import * as apiSgp from "../core/servico/apiSgp";
+import { criarFonteApiTiposFeriado, tipoFeriadoApi } from "./tipoFeriadoApi";
 
 const criarCliente = () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() });
 const falhaHttp = (status: number, data: unknown) => ({ response: { status, data } });
@@ -30,6 +31,10 @@ const dados = {
   dataFeriado: "1900-09-07",
   ativo: true,
 };
+
+afterEach(() => {
+  globalThis.__ENV__ = undefined;
+});
 
 describe("leitura da API de tipos de feriado", () => {
   it("lista pela página da tela, sem filtros vazios, e descreve abrangência e tipo", async () => {
@@ -228,5 +233,32 @@ describe("erros da API de tipos de feriado", () => {
     cliente.get.mockRejectedValue(quedaDeRede);
 
     await expect(criarFonteApiTiposFeriado(cliente).obter(CODIGO)).rejects.toBe(quedaDeRede);
+  });
+});
+
+describe("cliente HTTP da API do Calendário", () => {
+  afterEach(() => {
+    globalThis.__ENV__ = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it("consulta pelo cliente compartilhado, na base da API nova", async () => {
+    globalThis.__ENV__ = { VITE_CALENDARIO_API: "https://gateway.exemplo/api/v1" };
+    const get = vi.spyOn(apiSgp, "getSgp").mockResolvedValue({
+      data: { itens: [], total_itens: 0 },
+    } as never);
+
+    await tipoFeriadoApi.listar({
+      nome: "",
+      abrangencia: 0,
+      tipo: 0,
+      pagina: 1,
+      tamanhoPagina: 10,
+    });
+
+    expect(get).toHaveBeenCalledWith(
+      "/calendarios/tipos-feriado",
+      expect.objectContaining({ baseURL: "https://gateway.exemplo/api/v1" })
+    );
   });
 });

@@ -48,7 +48,7 @@ export const serializarParams = (params: Record<string, unknown>) => {
 
 const apiSgp = axios.create();
 
-apiSgp.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+export const aplicarSessao = (config: InternalAxiosRequestConfig) => {
   config.baseURL = config.baseURL ?? getSgpApiUrl();
   if (sessao.token) config.headers.Authorization = `Bearer ${sessao.token}`;
   config.headers.Accept = "application/json";
@@ -63,7 +63,9 @@ apiSgp.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   }
 
   return config;
-});
+};
+
+apiSgp.interceptors.request.use(aplicarSessao);
 
 apiSgp.interceptors.response.use(
   (response) => response,

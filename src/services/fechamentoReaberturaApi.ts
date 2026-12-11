@@ -1,3 +1,4 @@
+import { getCalendarioApiUrl } from "../config";
 import { formatarDia, horaSemFuso } from "../core/datas";
 import { normalizarErroApi } from "../core/erroApi";
 import {
@@ -7,7 +8,7 @@ import {
   type ReaberturaDetalhe,
 } from "../core/fechamentoReabertura";
 import { mesclarAbrangencias } from "../core/regras/reabertura";
-import { clienteCalendario, type ClienteHttp } from "../core/servico/apiCalendario";
+import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import { abrangenciaService } from "./abrangenciaService";
 import { calendarioService } from "./calendarioService";
 
@@ -46,6 +47,8 @@ const DEPENDENCIAS_PADRAO: Dependencias = {
 
 // As rotas de reabertura terminam em barra; sem ela o Django redireciona.
 const RECURSO = "/reaberturas/";
+
+const api = () => ({ baseURL: getCalendarioApiUrl() });
 
 const texto = (valor: unknown) => (typeof valor === "string" && valor ? valor : undefined);
 
@@ -96,10 +99,10 @@ const comErroNormalizado = async <T>(chamada: () => Promise<T>) => {
   }
 };
 
-export const criarFonteApiFechamentoReabertura = (
-  cliente: ClienteHttp,
-  { calendarios, abrangencias }: Dependencias = DEPENDENCIAS_PADRAO,
-): FonteFechamentoReabertura => ({
+export const criarFonteApiFechamentoReabertura = ({
+  calendarios,
+  abrangencias,
+}: Dependencias = DEPENDENCIAS_PADRAO): FonteFechamentoReabertura => ({
   listarCalendarios: async (descricao = "") => {
     const { data } = await calendarios.obterTiposCalendarioAutoComplete(descricao);
     return { data, status: 200 };
@@ -120,7 +123,8 @@ export const criarFonteApiFechamentoReabertura = (
         dreCodigo: texto(filtro.dreCodigo),
         ueCodigo: texto(filtro.ueCodigo),
       };
-      const resposta = await cliente.get<PaginaApi>(RECURSO, {
+      const resposta = await getSgp<PaginaApi>(RECURSO, {
+        ...api(),
         params: {
           tipo_calendario_uuid: escopo.tipoCalendarioId,
           dre_codigo: escopo.dreCodigo,
@@ -139,25 +143,23 @@ export const criarFonteApiFechamentoReabertura = (
     }),
   obterPorId: (id) =>
     comErroNormalizado(async () => {
-      const resposta = await cliente.get<DetalheApi>(`${RECURSO}${id}/`);
+      const resposta = await getSgp<DetalheApi>(`${RECURSO}${id}/`, api());
       return { data: paraDetalhe(resposta.data), status: resposta.status };
     }),
   salvar: (dados) =>
     comErroNormalizado(async () => {
       if (dados.id === undefined) {
-        const resposta = await cliente.post(RECURSO, paraCorpo(dados));
+        const resposta = await postSgp(RECURSO, paraCorpo(dados), api());
         return { data: MENSAGENS_REABERTURA.cadastrada, status: resposta.status };
       }
-      const resposta = await cliente.put(`${RECURSO}${dados.id}/`, paraCorpo(dados));
+      const resposta = await putSgp(`${RECURSO}${dados.id}/`, paraCorpo(dados), api());
       return { data: MENSAGENS_REABERTURA.alterada, status: resposta.status };
     }),
   deletar: (ids) =>
     comErroNormalizado(async () => {
-      const resposta = await cliente.delete(RECURSO, {
-        data: { codigos_uuid: ids.map(String) },
-      });
+      const resposta = await deleteSgp(RECURSO, { codigos_uuid: ids.map(String) }, api());
       return { data: MENSAGENS_REABERTURA.excluida, status: resposta.status };
     }),
 });
 
-export const fechamentoReaberturaApi = criarFonteApiFechamentoReabertura(clienteCalendario);
+export const fechamentoReaberturaApi = criarFonteApiFechamentoReabertura();

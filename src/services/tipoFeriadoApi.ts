@@ -1,5 +1,6 @@
-import { horaSemFuso } from "../core/datas";
-import { clienteCalendario, type ClienteHttp } from "../core/servico/apiCalendario";
+import type { AxiosRequestConfig } from "axios";
+import { getCalendarioApiUrl } from "../config";
+import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import {
   DESCRICOES_ABRANGENCIA,
   DESCRICOES_TIPO,
@@ -12,6 +13,13 @@ import type {
   TipoFeriado,
   TipoFeriadoDetalhe,
 } from "../core/tipoFeriado";
+
+type ClienteHttp = {
+  get: <T>(url: string, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  post: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  put: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) => Promise<{ data: T }>;
+  delete: (url: string, config?: AxiosRequestConfig) => Promise<unknown>;
+};
 
 type ResumoApi = {
   codigo_uuid: string;
@@ -35,6 +43,10 @@ type ErroApi = { codigo?: string; mensagens?: string[] };
 type FalhaHttp = { response?: { status: number; data?: ErroApi } };
 
 const RECURSO = "/calendarios/tipos-feriado";
+const TAMANHO_DATA_HORA = "AAAA-MM-DDTHH:mm:ss".length;
+
+const horaSemFuso = (valor: string | null) => valor?.slice(0, TAMANHO_DATA_HORA) || undefined;
+
 const paraDetalhe = (dados: DetalheApi): TipoFeriadoDetalhe => ({
   id: dados.codigo_uuid,
   nome: dados.nome,
@@ -124,5 +136,19 @@ export const criarFonteApiTiposFeriado = (cliente: ClienteHttp): FonteTiposFeria
     }
   },
 });
+
+const comBaseDoCalendario = (config?: AxiosRequestConfig) => ({
+  ...config,
+  baseURL: getCalendarioApiUrl(),
+});
+
+const clienteCalendario: ClienteHttp = {
+  get: <T>(url: string, config?: AxiosRequestConfig) => getSgp<T>(url, comBaseDoCalendario(config)),
+  post: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) =>
+    postSgp<T>(url, dados, comBaseDoCalendario(config)),
+  put: <T>(url: string, dados?: unknown, config?: AxiosRequestConfig) =>
+    putSgp<T>(url, dados, comBaseDoCalendario(config)),
+  delete: (url, config) => deleteSgp(url, config?.data, comBaseDoCalendario(config)),
+};
 
 export const tipoFeriadoApi = criarFonteApiTiposFeriado(clienteCalendario);
