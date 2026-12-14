@@ -193,16 +193,33 @@ describe("serviços HTTP do calendário", () => {
     );
   });
 
-  it("mantém o endpoint atual de fechamento e abertura com aplicação SGP", () => {
-    periodoFechamentoService.obterPorTipoCalendario(8);
-    periodoFechamentoService.salvar({ id: 1 });
+  it("usa o endpoint do MS para fechamento e abertura", async () => {
+    const fechamento = {
+      id: 0,
+      tipoCalendarioId: "uuid-calendario",
+      fechamentosBimestres: [],
+    };
+    get.mockResolvedValue({ data: fechamento } as never);
+    post.mockResolvedValue({ data: undefined } as never);
+
+    await periodoFechamentoService.obterPorTipoCalendario("uuid-calendario");
+    await periodoFechamentoService.salvar(fechamento);
+
     expect(get).toHaveBeenCalledWith(
-      "/v1/periodos/fechamentos/aberturas?tipoCalendarioId=8&aplicacao=1",
+      "/periodos/fechamentos/aberturas",
+      expect.objectContaining({
+        baseURL: "https://calendar-api.test/api/v1",
+        params: { tipoCalendarioId: "uuid-calendario", aplicacao: 1 },
+      }),
     );
-    expect(post).toHaveBeenCalledWith("/v1/periodos/fechamentos/aberturas", {
-      id: 1,
-      aplicacao: 1,
-    });
+    expect(post).toHaveBeenCalledWith(
+      "/periodos/fechamentos/aberturas",
+      expect.objectContaining({
+        tipoCalendarioId: "uuid-calendario",
+        aplicacao: 1,
+      }),
+      { baseURL: "https://calendar-api.test/api/v1" },
+    );
   });
 
   it("busca DRE e UE na abrangência atual", () => {

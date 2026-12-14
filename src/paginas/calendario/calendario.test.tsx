@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCalendarioApiUrl } from "../../config";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
+import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
 import { tipoFeriadoService } from "../../services/tipoFeriadoService";
 import { porNome } from "../../test/consultas";
 import { tokenComPermissoes } from "../../test/token";
@@ -15,6 +16,11 @@ configure({ asyncUtilTimeout: 20000 });
 
 vi.mock("../../services/tipoFeriadoApi", async () => ({
   tipoFeriadoApi: (await import("../../mocks/tipoFeriadoMock")).tipoFeriadoMock,
+}));
+
+vi.mock("../../services/fechamentoReaberturaApi", async () => ({
+  fechamentoReaberturaApi: (await import("../../mocks/fechamentoReaberturaMock"))
+    .fechamentoReaberturaMock,
 }));
 
 vi.mock("../../services/calendarioService", () => ({
@@ -79,6 +85,20 @@ const ROTA_ALTERAR_TIPO_FERIADO = `${ROTAS.TIPO_FERIADO}/editar/${CODIGO_TIPO_FE
 const storeComPermissoesDeFeriado = (permissoes: PermissoesTela) =>
   createMockStore({
     usuario: { logado: true, token: tokenComPermissoes(ROTAS.TIPO_FERIADO, permissoes) },
+  });
+
+const CODIGO_REABERTURA = "00000000-0000-4000-8000-000000000007";
+const CODIGO_CALENDARIO = "00000000-0000-4000-8000-000000000008";
+const ROTA_NOVA_REABERTURA = `${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo/${CODIGO_CALENDARIO}`;
+const ROTA_ALTERAR_REABERTURA = `${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/editar/${CODIGO_REABERTURA}`;
+const TITULO_REABERTURA = "Período de Fechamento (Reabertura) (Micro frontend)";
+
+const storeComPermissoesDeReabertura = (permissoes: PermissoesTela) =>
+  createMockStore({
+    usuario: {
+      logado: true,
+      token: tokenComPermissoes(ROTAS.PERIODO_FECHAMENTO_REABERTURA, permissoes),
+    },
   });
 
 describe("Calendario", () => {
@@ -218,6 +238,42 @@ describe("acesso às telas de eventos pela URL", () => {
     renderizar(rota, storeComPermissoesDeEventos(permissoes));
 
     await waitFor(() => expect(screen.getByText(titulo)).toBeTruthy());
+    expect(screen.queryByText("Você não tem acesso a esta funcionalidade!")).toBeNull();
+  });
+});
+
+describe("acesso às telas de reabertura pela URL", () => {
+  afterEach(() => {
+    for (const funcao of Object.values(fechamentoReaberturaService)) {
+      if (vi.isMockFunction(funcao)) funcao.mockRestore();
+    }
+  });
+
+  it.each([
+    ["a lista sem consultar", ROTAS.PERIODO_FECHAMENTO_REABERTURA, { podeIncluir: true, podeAlterar: true }],
+    ["o cadastro sem incluir", ROTA_NOVA_REABERTURA, { podeConsultar: true, podeAlterar: true }],
+    ["a alteração sem consultar", ROTA_ALTERAR_REABERTURA, { podeIncluir: true, podeAlterar: true }],
+  ])("bloqueia %s e não busca dados", async (_, rota, permissoes) => {
+    const listarCalendarios = vi.spyOn(fechamentoReaberturaService, "listarCalendarios");
+    const obterPorId = vi.spyOn(fechamentoReaberturaService, "obterPorId");
+    renderizar(rota, storeComPermissoesDeReabertura(permissoes));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Você não tem acesso a esta funcionalidade!"
+    );
+    expect(porNome("heading", "Acesso negado")).toBeTruthy();
+    expect(listarCalendarios).not.toHaveBeenCalled();
+    expect(obterPorId).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [ROTAS.PERIODO_FECHAMENTO_REABERTURA, { podeConsultar: true }],
+    [ROTA_NOVA_REABERTURA, { podeIncluir: true }],
+    [ROTA_ALTERAR_REABERTURA, { podeConsultar: true }],
+  ])("libera %s com a permissão exigida pela rota", async (rota, permissoes) => {
+    renderizar(rota, storeComPermissoesDeReabertura(permissoes));
+
+    await waitFor(() => expect(porNome("heading", TITULO_REABERTURA)).toBeTruthy());
     expect(screen.queryByText("Você não tem acesso a esta funcionalidade!")).toBeNull();
   });
 });

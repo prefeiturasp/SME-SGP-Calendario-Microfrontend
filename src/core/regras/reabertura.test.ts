@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPCAO_TODOS } from "../constantes";
+import { ModalidadeTipoCalendario, OPCAO_TODOS } from "../constantes";
 import type {
   CadastroReabertura,
   ReaberturaDetalhe,
@@ -12,6 +12,7 @@ import {
   mesclarAbrangencias,
   montarListaBimestres,
   onchangeMultiSelect,
+  quantidadeBimestres,
   ordenarPorNome,
 } from "./reabertura";
 
@@ -30,18 +31,37 @@ describe("regras da reabertura", () => {
   });
 
   it("monta bimestres anuais e semestrais e expande todos ao salvar", () => {
-    expect(montarListaBimestres(false).map((item) => item.valor)).toEqual([
+    expect(montarListaBimestres(4).map((item) => item.valor)).toEqual([
       "1",
       "2",
       "3",
       "4",
       OPCAO_TODOS,
     ]);
-    expect(montarListaBimestres(true)).toHaveLength(3);
+    expect(montarListaBimestres(2).map((item) => item.descricao)).toEqual([
+      "Primeiro Bimestre",
+      "Segundo Bimestre",
+      "Todos",
+    ]);
     expect(
-      bimestresParaSalvar([OPCAO_TODOS], montarListaBimestres(true)),
+      bimestresParaSalvar([OPCAO_TODOS], montarListaBimestres(2)),
     ).toEqual([1, 2]);
-    expect(bimestresParaSalvar(["1", "3"], montarListaBimestres(false))).toEqual([1, 3]);
+    expect(bimestresParaSalvar(["1", "3"], montarListaBimestres(4))).toEqual([1, 3]);
+  });
+
+  it.each([
+    ["da EJA de 2022 tem 2", ModalidadeTipoCalendario.EJA, 2022, 2],
+    ["do CELP de 2026 tem 2", ModalidadeTipoCalendario.CELP, 2026, 2],
+    ["da EJA de 2021 tem 4", ModalidadeTipoCalendario.EJA, 2021, 4],
+    ["do CELP de 2019 tem 4", ModalidadeTipoCalendario.CELP, 2019, 4],
+    ["do fundamental tem 4", ModalidadeTipoCalendario.FUNDAMENTAL_MEDIO, 2026, 4],
+    ["do infantil tem 4", ModalidadeTipoCalendario.INFANTIL, 2026, 4],
+  ])("calendário %s bimestres", (_, modalidadeLegada, anoLetivo, quantidade) => {
+    expect(quantidadeBimestres({ modalidadeLegada, anoLetivo })).toBe(quantidade);
+  });
+
+  it("considera quatro bimestres sem calendário", () => {
+    expect(quantidadeBimestres(null)).toBe(4);
   });
 
   it("converte o array booleano da consulta nos bimestres marcados", () => {

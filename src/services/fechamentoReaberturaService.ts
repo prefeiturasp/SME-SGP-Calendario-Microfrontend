@@ -1,5 +1,4 @@
 import type { FonteFechamentoReabertura } from "../core/fechamentoReabertura";
-import { fechamentoReaberturaMock } from "../mocks/fechamentoReaberturaMock";
+import { fechamentoReaberturaApi } from "./fechamentoReaberturaApi";
 
-export const fechamentoReaberturaService: FonteFechamentoReabertura =
-  fechamentoReaberturaMock;
+export const fechamentoReaberturaService: FonteFechamentoReabertura = fechamentoReaberturaApi;
