@@ -14,7 +14,7 @@ export const lerParametros = (pathname: string) => {
 
 export const caminhoEfetivo = (pathnameDoRouter: string) => {
   if (
-    typeof globalThis.window !== "undefined" &&
+    globalThis.window !== undefined &&
     resolverPeloEndereco(globalThis.location.pathname)
   ) {
     return globalThis.location.pathname;
@@ -36,7 +36,7 @@ const resolverPeloEndereco = (pathname: string) => {
 };
 
 export const sincronizarEndereco = (destino: string) => {
-  if (typeof globalThis.window === "undefined") return;
+  if (globalThis.window === undefined) return;
   if (globalThis.location.pathname === destino) return;
   globalThis.history.pushState(null, "", destino);
   globalThis.dispatchEvent(new PopStateEvent("popstate"));
