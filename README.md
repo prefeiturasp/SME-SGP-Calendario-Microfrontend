@@ -61,7 +61,7 @@ As URLs ficam nos serviços em `src/services`. Os componentes não montam a base
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `calendarioService`           | Tipos de calendário e modalidades em `VITE_CALENDARIO_API` (`GET/POST/PUT/DELETE /calendarios/tipos`, `GET /calendarios/modalidades`) |
 | `periodoEscolarService`       | `GET /calendarios/tipos` e `GET/POST/PUT /bimestres/calendarios/{uuid}`                                                                               |
-| `periodoFechamentoService`    | `GET` e `POST /v1/periodos/fechamentos/aberturas` (`aplicacao=1`)                                               |
+| `periodoFechamentoService`    | `GET` e `POST /periodos/fechamentos/aberturas` no MS Calendário (`aplicacao=1`); após salvar, consulta novamente o registro persistido |
 | `fechamentoReaberturaService` | `GET`, `POST`, `PUT` e `DELETE v1/fechamentos/reaberturas`                                                      |
 | `eventoService`               | **mock local** |
 | `tipoFeriadoApi`              | `GET/POST /calendarios/tipos-feriado`, `GET/PUT/DELETE /calendarios/tipos-feriado/{codigo_uuid}` e `DELETE /calendarios/tipos-feriado/excluir` (lote, com corpo) em `VITE_CALENDARIO_API` |

@@ -2,7 +2,9 @@ import { APLICACAO_SGP } from "../constantes";
 import { paraDataApi, type ValorData } from "../datas";
 
 export type FechamentoBimestre = {
+  id?: number;
   bimestre: number;
+  periodoEscolarId: number;
   inicioDoFechamento?: ValorData;
   finalDoFechamento?: ValorData;
   inicioMinimo?: ValorData;
@@ -11,7 +13,10 @@ export type FechamentoBimestre = {
 
 export type FechamentoAbertura = {
   id?: number;
-  tipoCalendarioId?: number | null;
+  tipoCalendarioId?: number | string | null;
+  dreId?: number | null;
+  ueId?: number | null;
+  ehRegistroExistente?: boolean;
   migrado?: boolean;
   fechamentosBimestres: FechamentoBimestre[];
   criadoEm?: string;
