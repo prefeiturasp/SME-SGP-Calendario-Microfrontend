@@ -705,6 +705,9 @@ const EventosCadastroForm = () => {
               )}
 
               <Col xs={24} md={6} lg={4}>
+                <span className="campo-label" aria-hidden="true">
+                  &nbsp;
+                </span>
                 <Botao
                   id="btn-repetir"
                   label="Repetir"
