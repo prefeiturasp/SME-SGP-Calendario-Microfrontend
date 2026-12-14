@@ -1,8 +1,7 @@
-import type { InternalAxiosRequestConfig } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { criarRecusa, criarRecusaComCodigo } from "../core/tipoFeriado";
-import { definirSessaoApi } from "../core/servico/apiSgp";
-import { configurarRequisicao, criarFonteApiTiposFeriado } from "./tipoFeriadoApi";
+import * as apiSgp from "../core/servico/apiSgp";
+import { criarFonteApiTiposFeriado, tipoFeriadoApi } from "./tipoFeriadoApi";
 
 const criarCliente = () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() });
 const falhaHttp = (status: number, data: unknown) => ({ response: { status, data } });
@@ -238,21 +237,28 @@ describe("erros da API de tipos de feriado", () => {
 });
 
 describe("cliente HTTP da API do Calendário", () => {
-  it("usa a URL configurada e envia o token da sessão do SGP", () => {
-    globalThis.__ENV__ = { VITE_CALENDARIO_API: "https://gateway.exemplo/api/v1" };
-    definirSessaoApi({ token: "token-da-sessao" });
-
-    const configuracao = configurarRequisicao({ headers: {} } as InternalAxiosRequestConfig);
-
-    expect(configuracao.baseURL).toBe("https://gateway.exemplo/api/v1");
-    expect(configuracao.headers.Authorization).toBe("Bearer token-da-sessao");
+  afterEach(() => {
+    globalThis.__ENV__ = undefined;
+    vi.restoreAllMocks();
   });
 
-  it("não envia Authorization sem sessão", () => {
-    definirSessaoApi({});
+  it("consulta pelo cliente compartilhado, na base da API nova", async () => {
+    globalThis.__ENV__ = { VITE_CALENDARIO_API: "https://gateway.exemplo/api/v1" };
+    const get = vi.spyOn(apiSgp, "getSgp").mockResolvedValue({
+      data: { itens: [], total_itens: 0 },
+    } as never);
 
-    const configuracao = configurarRequisicao({ headers: {} } as InternalAxiosRequestConfig);
+    await tipoFeriadoApi.listar({
+      nome: "",
+      abrangencia: 0,
+      tipo: 0,
+      pagina: 1,
+      tamanhoPagina: 10,
+    });
 
-    expect(configuracao.headers.Authorization).toBeUndefined();
+    expect(get).toHaveBeenCalledWith(
+      "/calendarios/tipos-feriado",
+      expect.objectContaining({ baseURL: "https://gateway.exemplo/api/v1" })
+    );
   });
 });

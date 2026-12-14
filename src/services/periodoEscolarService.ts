@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from "axios";
-import { getCalendarioApiUrlOuProxy } from "../config";
+import { getCalendarioApiUrl } from "../config";
 import type { FontePeriodosEscolares } from "../core/periodoEscolar";
 import { paraDia } from "../core/datas";
 import { camposPorBimestre, type PeriodoEscolarApi } from "../core/regras/periodoEscolar";
@@ -158,7 +158,7 @@ export const criarFonteApiPeriodosEscolares = (cliente: Cliente): FontePeriodosE
 
 // Reutiliza o token e o tratamento de sessão expirada do NOVO-SGP.
 export const periodoEscolarService = criarFonteApiPeriodosEscolares({
-  get: (url, config) => getSgp(url, { ...config, baseURL: getCalendarioApiUrlOuProxy() }),
-  post: (url, dados) => postSgp(url, dados, { baseURL: getCalendarioApiUrlOuProxy() }),
-  put: (url, dados) => putSgp(url, dados, { baseURL: getCalendarioApiUrlOuProxy() }),
+  get: (url, config) => getSgp(url, { ...config, baseURL: getCalendarioApiUrl() }),
+  post: (url, dados) => postSgp(url, dados, { baseURL: getCalendarioApiUrl() }),
+  put: (url, dados) => putSgp(url, dados, { baseURL: getCalendarioApiUrl() }),
 });

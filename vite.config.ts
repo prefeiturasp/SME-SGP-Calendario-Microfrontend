@@ -1,26 +1,9 @@
-import { defineConfig, loadEnv, type ProxyOptions } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import federation from "@originjs/vite-plugin-federation";
 import path from "node:path";
 
-// Sem o prefixo VITE_, a chave e o token não entram no bundle.
-const proxyCalendario = (mode: string): Record<string, ProxyOptions> => {
-  const ambiente = loadEnv(mode, process.cwd(), "CALENDARIO_");
-  const headers: Record<string, string> = {};
-  if (ambiente.CALENDARIO_API_KEY) headers["X-API-Key"] = ambiente.CALENDARIO_API_KEY;
-  // O token da store de demonstração não tem assinatura válida para o backend.
-  if (ambiente.CALENDARIO_API_TOKEN) headers.authorization = `Bearer ${ambiente.CALENDARIO_API_TOKEN}`;
-  return {
-    "/api-calendario": {
-      target: ambiente.CALENDARIO_API_URL || "http://127.0.0.1:8010",
-      changeOrigin: true,
-      rewrite: (caminho) => `/api/v1${caminho.slice("/api-calendario".length)}`,
-      headers,
-    },
-  };
-};
-
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => ({
   resolve: {
     alias: {
       "~": path.resolve(__dirname, "./src"),
@@ -31,13 +14,11 @@ export default defineConfig(({ mode }) => ({
     port: 5175,
     cors: true,
     strictPort: true,
-    proxy: proxyCalendario(mode),
   },
   preview: {
     port: 5175,
     cors: true,
     strictPort: true,
-    proxy: proxyCalendario(mode),
   },
   plugins: [
     react(),

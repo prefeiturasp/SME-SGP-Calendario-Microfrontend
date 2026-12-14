@@ -69,6 +69,10 @@
   cursor: not-allowed;
 }
 
+.btn-acao-tooltip {
+  display: inline-flex;
+}
+
 .btn-roxo {
   border-color: var(--roxo);
   color: var(--roxo);

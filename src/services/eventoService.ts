@@ -1,4 +1,4 @@
-import { getCalendarioApiUrlOuProxy } from "../config";
+import { getCalendarioApiUrl } from "../config";
 import { normalizarErroApi } from "../core/erroApi";
 import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import type { FiltroEventos, MensagemSalvar, PayloadEvento } from "../types/eventos";
@@ -25,7 +25,7 @@ const TIPOS_EVENTO = "/eventos/tipos-de-evento/";
 const FERIADOS = "/calendarios/tipos-feriado";
 const TAMANHO_MAXIMO_PAGINA = 100;
 
-const api = () => ({ baseURL: getCalendarioApiUrlOuProxy() });
+const api = () => ({ baseURL: getCalendarioApiUrl() });
 
 const comErroNormalizado = async <T>(chamada: () => Promise<T>) => {
   try {

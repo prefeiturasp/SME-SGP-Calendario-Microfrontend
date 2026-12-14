@@ -6,7 +6,13 @@ import * as alertas from "../../core/config/alertas";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
+import { tokenComPermissoes } from "../../test/token";
 import ReaberturaCadastro from "./ReaberturaCadastro";
+
+vi.mock("../../services/fechamentoReaberturaApi", async () => ({
+  fechamentoReaberturaApi: (await import("../../mocks/fechamentoReaberturaMock"))
+    .fechamentoReaberturaMock,
+}));
 
 vi.mock("../../core/config/alertas", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../core/config/alertas")>()),
@@ -25,16 +31,18 @@ const campoUe = "Unidade Escolar (UE)*";
 const dreNorte = "DRE FICTICIA NORTE";
 const ueNorte = "EMEF FICTICIA DE TESTE NORTE I";
 const reaberturaRede = "Prorrogação de prazo do 1° semestre";
+const reaberturaDre = "Reabertura da DRE Norte";
 const reaberturaUe = "Reabertura da EMEF Norte I";
 const obrigatorio = "Campo obrigatório";
 const todas = { podeConsultar: true, podeIncluir: true, podeAlterar: true, podeExcluir: true };
 const falha = new Error("falha simulada");
+const opcaoDoSelect = ".ant-select-item-option-content";
 
 const Localizacao = () => <output aria-label="Rota atual">{useLocation().pathname}</output>;
 
 const renderizar = (
   caminho: string,
-  { perfilSme = true, permissoes = todas as PermissoesTela } = {},
+  { perfilSme = true, perfilDre = false, permissoes = todas as PermissoesTela } = {},
 ) => {
   globalThis.history.replaceState(null, "", `${rota}${caminho}`);
   render(
@@ -43,8 +51,9 @@ const renderizar = (
         usuario: {
           logado: true,
           possuiPerfilSme: perfilSme,
-          possuiPerfilSmeOuDre: perfilSme,
-          permissoes: { [rota]: permissoes },
+          possuiPerfilSmeOuDre: perfilSme || perfilDre,
+          token: tokenComPermissoes(rota, permissoes),
+          permissoes: { [rota]: todas },
         },
       })}
     >
@@ -65,7 +74,7 @@ const selecionado = (nome: string) =>
 const selecionar = async (nome: string, opcao: string) => {
   fireEvent.mouseDown(campo(nome));
   fireEvent.click(
-    await screen.findByText(opcao, { selector: ".ant-select-item-option-content" }),
+    await screen.findByText(opcao, { selector: opcaoDoSelect }),
   );
 };
 
@@ -92,8 +101,19 @@ const abrirCadastroDaUe = async () => {
   await selecionar(campoUe, ueNorte);
 };
 
-const abrirAlteracao = async (id: number, descricao: string) => {
-  renderizar(`/editar/${id}`);
+const abrirCadastroDaDre = async () => {
+  renderizar("/novo/1", { perfilSme: false, perfilDre: true });
+  await waitFor(() => expect(campo("Calendário*").value).toBe(infantil));
+  await selecionar(campoDre, dreNorte);
+  await waitFor(() => expect(selecionado(campoUe)).toBe("Todas"));
+};
+
+const abrirAlteracao = async (
+  id: number,
+  descricao: string,
+  opcoes?: Parameters<typeof renderizar>[1],
+) => {
+  renderizar(`/editar/${id}`, opcoes);
   await waitFor(() => expect(campo("Descrição*").value).toBe(descricao));
   await waitFor(() => expect(selecionado(campoUe)).toBeTruthy());
 };
@@ -171,6 +191,23 @@ describe("cadastro de reabertura", () => {
     expect(rotaAtual()).toBe(rota);
   });
 
+  it("conclui o cadastro quando a API responde 201", async () => {
+    vi.mocked(fechamentoReaberturaService.salvar).mockResolvedValue({
+      data: "Reabertura de Fechamento cadastrada com sucesso.",
+      status: 201,
+    });
+    await abrirCadastroDaRede();
+    await preencherPeriodo("01/12/2026", "10/12/2026");
+    fireEvent.click(botao("Cadastrar"));
+
+    await waitFor(() =>
+      expect(alertas.sucesso).toHaveBeenCalledWith(
+        "Reabertura de Fechamento cadastrada com sucesso.",
+      ),
+    );
+    expect(rotaAtual()).toBe(rota);
+  });
+
   it("simula o cadastro da UE com sucesso", async () => {
     await abrirCadastroDaUe();
     await preencherPeriodo("01/12/2026", "10/12/2026");
@@ -202,8 +239,47 @@ describe("cadastro de reabertura", () => {
     expect(rotaAtual()).toBe(`${rota}/novo/1`);
   });
 
-  it("seleciona e bloqueia a UE quando a DRE só tem uma", async () => {
+  it("simula o cadastro da DRE com todas as UEs", async () => {
+    await abrirCadastroDaDre();
+    expect(campo(campoUe).disabled).toBe(false);
+    await preencherPeriodo("01/12/2026", "10/12/2026");
+    fireEvent.click(botao("Cadastrar"));
+
+    await waitFor(() => expect(rotaAtual()).toBe(rota));
+    expect(fechamentoReaberturaService.salvar).toHaveBeenCalledWith(
+      expect.objectContaining({ dreCodigo: "100001", ueCodigo: "", bimestres: [3] }),
+    );
+  });
+
+  it("troca todas as UEs por uma UE da DRE", async () => {
+    await abrirCadastroDaDre();
+    await selecionar(campoUe, ueNorte);
+    await preencherPeriodo("01/12/2026", "10/12/2026");
+    fireEvent.click(botao("Cadastrar"));
+
+    await waitFor(() => expect(rotaAtual()).toBe(rota));
+    expect(fechamentoReaberturaService.salvar).toHaveBeenCalledWith(
+      expect.objectContaining({ dreCodigo: "100001", ueCodigo: "900001" }),
+    );
+  });
+
+  it("não oferece todas as UEs fora dos perfis SME e DRE", async () => {
     renderizar("/novo/1", { perfilSme: false });
+    await waitFor(() => expect(campo("Calendário*").value).toBe(infantil));
+    await selecionar(campoDre, dreNorte);
+    await waitFor(() => expect(campo(campoUe).disabled).toBe(false));
+    fireEvent.mouseDown(campo(campoUe));
+
+    await screen.findByText(ueNorte, { selector: opcaoDoSelect });
+    expect(screen.queryByText("Todas", { selector: opcaoDoSelect })).toBeNull();
+    expect(selecionado(campoUe)).toBeUndefined();
+  });
+
+  it.each([
+    { perfil: "UE", perfilDre: false },
+    { perfil: "DRE", perfilDre: true },
+  ])("seleciona e bloqueia a UE quando a DRE só tem uma no perfil $perfil", async ({ perfilDre }) => {
+    renderizar("/novo/1", { perfilSme: false, perfilDre });
     await waitFor(() => expect(campo("Calendário*").value).toBe(infantil));
     await selecionar(campoDre, "DRE FICTICIA LESTE");
 
@@ -352,6 +428,44 @@ describe("alteração de reabertura", () => {
     await waitFor(() => expect(selecionado(campoUe)).toBe(ueNorte));
   });
 
+  it.each([
+    { perfil: "SME", opcoes: {} },
+    { perfil: "UE", opcoes: { perfilSme: false } },
+  ])("carrega a reabertura da DRE com todas as UEs no perfil $perfil", async ({ opcoes }) => {
+    await abrirAlteracao(2, reaberturaDre, opcoes);
+
+    await waitFor(() => expect(selecionado(campoDre)).toBe(dreNorte));
+    await waitFor(() => expect(selecionado(campoUe)).toBe("Todas"));
+  });
+
+  it("mantém todas as UEs da reabertura da DRE que só tem uma UE", async () => {
+    vi.spyOn(fechamentoReaberturaService, "listarUes").mockResolvedValue({
+      data: [{ codigo: "900001", nome: ueNorte }],
+      status: 200,
+    });
+    await abrirAlteracao(2, reaberturaDre);
+    await waitFor(() => expect(selecionado(campoUe)).toBe("Todas"));
+    preencher("Descrição*", "Descrição alterada");
+    fireEvent.click(botao("Alterar"));
+
+    await waitFor(() =>
+      expect(fechamentoReaberturaService.salvar).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "2", dreCodigo: "100001", ueCodigo: "" }),
+      ),
+    );
+  });
+
+  it("não oferece todas as UEs ao trocar a DRE fora dos perfis SME e DRE", async () => {
+    await abrirAlteracao(2, reaberturaDre, { perfilSme: false });
+    await waitFor(() => expect(selecionado(campoUe)).toBe("Todas"));
+    await selecionar(campoDre, "DRE FICTICIA SUL");
+    await waitFor(() => expect(selecionado(campoUe)).toBeUndefined());
+    fireEvent.mouseDown(campo(campoUe));
+
+    await screen.findByText("EMEF FICTICIA DE TESTE SUL I", { selector: opcaoDoSelect });
+    expect(screen.queryByText("Todas", { selector: opcaoDoSelect })).toBeNull();
+  });
+
   it("simula a alteração sem conflitar com o próprio registro", async () => {
     await abrirAlteracao(1, reaberturaRede);
     preencher("Descrição*", "Descrição alterada");
@@ -392,6 +506,20 @@ describe("alteração de reabertura", () => {
       "Cancelar",
     );
     expect(fechamentoReaberturaService.deletar).toHaveBeenCalledWith(["1"]);
+    expect(rotaAtual()).toBe(rota);
+  });
+
+  it("conclui a exclusão quando a API responde sem corpo", async () => {
+    vi.mocked(fechamentoReaberturaService.deletar).mockResolvedValue({
+      data: "Exclusão efetuada com sucesso.",
+      status: 204,
+    });
+    await abrirAlteracao(1, reaberturaRede);
+    fireEvent.click(botao("Excluir"));
+
+    await waitFor(() =>
+      expect(alertas.sucesso).toHaveBeenCalledWith("Exclusão efetuada com sucesso."),
+    );
     expect(rotaAtual()).toBe(rota);
   });
 
@@ -438,7 +566,7 @@ describe("alteração de reabertura", () => {
     expect(screen.getByText(/^Aprovado por Pessoa de teste em 01\/06\/2026/)).toBeTruthy();
   });
 
-  it("bloqueia os campos e as ações no perfil somente de consulta", async () => {
+  it("bloqueia os campos e as ações no perfil somente de consulta mesmo com o menu liberando tudo", async () => {
     renderizar("/editar/1", { permissoes: { podeConsultar: true } });
     await waitFor(() => expect(campo("Descrição*").value).toBe(reaberturaRede));
 

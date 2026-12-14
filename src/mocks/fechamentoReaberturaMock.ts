@@ -1,10 +1,11 @@
 import type { TipoCalendario } from "../core/constantes";
 import { paraDia } from "../core/datas";
-import type {
-  CadastroReabertura,
-  FonteFechamentoReabertura,
-  ReaberturaDetalhe,
-  RespostaFonte,
+import {
+  MENSAGENS_REABERTURA,
+  type CadastroReabertura,
+  type FonteFechamentoReabertura,
+  type ReaberturaDetalhe,
+  type RespostaFonte,
 } from "../core/fechamentoReabertura";
 import {
   encontrarReaberturaSobreposta,
@@ -161,9 +162,7 @@ export const fechamentoReaberturaMock: FonteFechamentoReabertura = {
     if (dados.id !== undefined) obterReabertura(dados.id);
     validar(dados);
     return responder(
-      dados.id === undefined
-        ? "Reabertura de Fechamento cadastrada com sucesso."
-        : "Reabertura de Fechamento alterada com sucesso.",
+      dados.id === undefined ? MENSAGENS_REABERTURA.cadastrada : MENSAGENS_REABERTURA.alterada,
     );
   },
   deletar: async (ids) => {
@@ -171,6 +170,6 @@ export const fechamentoReaberturaMock: FonteFechamentoReabertura = {
       rejeitar("Não foram localizados fechamento(s) válido(s) para exclusão.");
     }
     ids.forEach(obterReabertura);
-    return responder("Exclusão efetuada com sucesso.");
+    return responder(MENSAGENS_REABERTURA.excluida);
   },
 };

@@ -1,8 +1,13 @@
-// Os cenários gravam no backend de CALENDARIO_API_URL: use um banco local.
+// Os cenários gravam na API nova (VITE_CALENDARIO_API). O browser manda o token da sessão.
+import { loadEnv } from "vite";
 import { expect, test, type APIRequestContext, type Page, type Request, type Response } from "@playwright/test";
 
 const lista = "/calendario-escolar/tipo-feriado";
-const api = "/api-calendario/calendarios/tipos-feriado";
+const baseCalendario = (loadEnv("development", process.cwd(), "VITE_").VITE_CALENDARIO_API || "").replace(
+  /\/$/,
+  ""
+);
+const api = baseCalendario ? `${baseCalendario}/calendarios/tipos-feriado` : "";
 const CODIGO_INEXISTENTE = "00000000-0000-4000-8000-000000000000";
 const sufixo = Date.now().toString().slice(-6);
 const criados: string[] = [];
@@ -86,13 +91,13 @@ const selecionarTodos = (page: Page) =>
   page.getByRole("checkbox", { name: "Selecionar todos desta página" }).check();
 
 test.beforeAll(async ({ request }) => {
-  backendDisponivel = (await request.get(`${api}?tamanho_pagina=1`)).ok();
+  backendDisponivel = !!api && (await request.get(`${api}?tamanho_pagina=1`)).ok();
 });
 
 test.beforeEach(async ({ page }) => {
   test.skip(
     !backendDisponivel,
-    "Backend do Calendário fora do ar no proxy /api-calendario: suba o backend e defina CALENDARIO_API_TOKEN."
+    "Defina VITE_CALENDARIO_API com a base da API nova e deixe esse backend no ar."
   );
   await page.route(/\/api(?:\/|$)/, (route) => route.abort());
 });

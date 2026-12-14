@@ -48,7 +48,11 @@ export const Botao = ({
   );
 
   if (!titulo) return botao;
-  return <Tooltip title={titulo}>{botao}</Tooltip>;
+  return (
+    <Tooltip title={titulo}>
+      <span className="btn-acao-tooltip">{botao}</span>
+    </Tooltip>
+  );
 };
 
 export const BotaoVoltar = ({ onClick }: { onClick: () => void }) => (
