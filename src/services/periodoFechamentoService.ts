@@ -90,11 +90,12 @@ const traduzirErro = (falha: unknown): never => {
       ? `${item.codigo}: ${item.mensagem}`
       : item.mensagem;
     const campo = item.campo?.toLocaleLowerCase();
-    const afetados = campo?.includes("inicio")
-      ? [chaveInicio(item.bimestre)]
-      : campo?.includes("final") || campo?.includes("fim")
-        ? [chaveFim(item.bimestre)]
-        : [chaveInicio(item.bimestre), chaveFim(item.bimestre)];
+    let afetados = [chaveInicio(item.bimestre), chaveFim(item.bimestre)];
+    if (campo?.includes("inicio")) {
+      afetados = [chaveInicio(item.bimestre)];
+    } else if (campo?.includes("final") || campo?.includes("fim")) {
+      afetados = [chaveFim(item.bimestre)];
+    }
     afetados.forEach((nome) => {
       campos[nome] = mensagem;
     });
@@ -156,8 +157,8 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
       return itens
         .filter((item) => normalizar(item.nome).includes(filtro))
         .map(mapearCalendario);
-    } catch (erro) {
-      return traduzirErro(erro);
+    } catch (error) {
+      return traduzirErro(error);
     }
   },
   obterPorTipoCalendario: async (tipoCalendarioId: number | string) => {
@@ -166,8 +167,8 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
         params: { tipoCalendarioId, aplicacao: APLICACAO_SGP },
       });
       return data;
-    } catch (erro) {
-      return traduzirErro(erro);
+    } catch (error) {
+      return traduzirErro(error);
     }
   },
   salvar: async (fechamento: FechamentoAbertura) => {
@@ -180,8 +181,8 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
         },
       });
       return data;
-    } catch (erro) {
-      return traduzirErro(erro);
+    } catch (error) {
+      return traduzirErro(error);
     }
   },
 });

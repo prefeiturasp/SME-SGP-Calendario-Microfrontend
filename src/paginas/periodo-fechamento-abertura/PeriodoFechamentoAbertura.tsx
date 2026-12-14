@@ -115,8 +115,8 @@ const PeriodoFechamentoAbertura = () => {
       .then((dados) => {
         if (ativo) setLista(dados);
       })
-      .catch((falha) => {
-        if (ativo) exibirErrosApi(falha, usuario.logado);
+      .catch((error) => {
+        if (ativo) exibirErrosApi(error, usuario.logado);
       })
       .finally(() => {
         if (ativo) setCarregandoTipos(false);
@@ -151,10 +151,10 @@ const PeriodoFechamentoAbertura = () => {
       setRegistroMigrado(!!dados.migrado);
       setAuditoria(dados);
       setConsultaCarregada(true);
-    } catch (falha) {
+    } catch (error) {
       limpar();
-      setErroConsulta(primeiraMensagem(falha));
-      exibirErrosApi(falha, usuario.logado);
+      setErroConsulta(primeiraMensagem(error));
+      exibirErrosApi(error, usuario.logado);
     } finally {
       setProcessando(false);
     }
@@ -197,9 +197,9 @@ const PeriodoFechamentoAbertura = () => {
       setModoEdicao(false);
       sucesso("Períodos salvos com sucesso.");
       if (voltar) navigate("/");
-    } catch (falha) {
-      form.setErrors(errosCamposFechamento(falha));
-      exibirErrosApi(falha, usuario.logado);
+    } catch (error) {
+      form.setErrors(errosCamposFechamento(error));
+      exibirErrosApi(error, usuario.logado);
     } finally {
       setProcessando(false);
     }
