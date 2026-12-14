@@ -43,7 +43,12 @@ describe("payloads do calendário", () => {
   it("envia a abertura para a aplicação SGP com as datas convertidas", () => {
     const payload = aplicarDatasNoFechamento({
       id: 3,
-      fechamentosBimestres: [{ bimestre: 1, inicioMinimo: dayjs("2026-02-01"), finalMaximo: dayjs("2026-04-30") }],
+      fechamentosBimestres: [{
+        bimestre: 1,
+        periodoEscolarId: 11,
+        inicioMinimo: dayjs("2026-02-01"),
+        finalMaximo: dayjs("2026-04-30"),
+      }],
       bimestre1InicioDoFechamento: dayjs("2026-03-01"),
       bimestre1FinalDoFechamento: dayjs("2026-03-20"),
     });

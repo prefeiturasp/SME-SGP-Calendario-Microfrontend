@@ -29,7 +29,7 @@ export const CampoData = ({
   dataDesabilitada?: (data: Dayjs) => boolean;
 }) => {
   const valor = paraDia(form.values[name]);
-  const mensagem = form.touched[name] ? (form.errors[name] as string | undefined) : undefined;
+  const mensagem = form.touched[name] ? form.errors[name] : undefined;
 
   return (
     <div className={mensagem ? "campo-invalido" : undefined}>

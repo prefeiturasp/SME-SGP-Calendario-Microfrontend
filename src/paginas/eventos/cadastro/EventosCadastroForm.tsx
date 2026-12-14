@@ -110,8 +110,10 @@ const criarPayloadEvento = (
   ueId: valores.ueId === OPCAO_TODOS ? "" : valores.ueId,
 });
 
+type IdEvento = string | number | undefined;
+
 const deveAtualizarSerie = async (
-  idEvento: string | number | undefined,
+  idEvento: IdEvento,
   valores: ValoresEvento,
   iniciais: ValoresEvento | null,
 ) => {
