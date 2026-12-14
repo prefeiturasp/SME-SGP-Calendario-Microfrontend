@@ -8,6 +8,7 @@ import { Loader } from "../../../componentes/ui/Loader";
 import { SelectAutocomplete } from "../../../componentes/ui/SelectAutocomplete";
 import { SelectCampo } from "../../../componentes/ui/SelectCampo";
 import { exibirErrosApi } from "../../../core/config/alertas";
+import { useRotaCalendario } from "../../../core/endereco";
 import {
   LocalOcorrencia,
   OPCAO_TODOS,
@@ -72,6 +73,8 @@ const EventosListaFiltros = () => {
   const [carregandoDres, setCarregandoDres] = useState(false);
   const [carregandoUes, setCarregandoUes] = useState(false);
   const esperaNome = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { tipoCalendarioId: calendarioDaRota } = useRotaCalendario();
+  const calendarioDaRotaAplicado = useRef(false);
 
   useEffect(() => () => clearTimeout(esperaNome.current), []);
 
@@ -111,6 +114,14 @@ const EventosListaFiltros = () => {
       ativo = false;
     };
   }, [usuario.logado]);
+
+  useEffect(() => {
+    if (calendarioDaRotaAplicado.current || !calendarioDaRota || !calendarios.length) return;
+    calendarioDaRotaAplicado.current = true;
+    if (calendarioSelecionado?.id) return;
+    const encontrado = calendarios.find((item) => String(item.id) === calendarioDaRota);
+    if (encontrado) setCalendarioSelecionado(encontrado);
+  }, [calendarios, calendarioDaRota, calendarioSelecionado?.id, setCalendarioSelecionado]);
 
   // Sem calendário válido, os demais filtros voltam ao estado inicial.
   useEffect(() => {

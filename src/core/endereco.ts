@@ -3,12 +3,20 @@ import { ROTAS } from "./constantes";
 import { ehRotaCadastroTipoFeriado } from "./rotas";
 import { semBarraFinal } from "./utils";
 
+const SEGMENTOS_DE_CADASTRO = new Set(["novo", "editar"]);
+
+const calendarioDaListaDeEventos = (pathname: string) => {
+  const lista = new RegExp(`${ROTAS.EVENTOS}/([^/]+)/?$`).exec(pathname);
+  const segmento = lista?.[1];
+  return segmento && !SEGMENTOS_DE_CADASTRO.has(segmento) ? segmento : undefined;
+};
+
 export const lerParametros = (pathname: string) => {
   const editar = /\/editar\/([^/]+)(?:\/([^/]+))?/.exec(pathname);
   const novo = /\/novo\/([^/]+)/.exec(pathname);
   return {
     id: editar?.[1],
-    tipoCalendarioId: novo?.[1] ?? editar?.[2],
+    tipoCalendarioId: novo?.[1] ?? editar?.[2] ?? calendarioDaListaDeEventos(pathname),
   };
 };
 

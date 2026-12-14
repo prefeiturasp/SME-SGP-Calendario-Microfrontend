@@ -60,10 +60,10 @@ const eventos = [
 
 const resposta = <T,>(data: T) => Promise.resolve({ data, status: 200 as const });
 
-const renderizar = () =>
+const renderizar = (endereco = "/calendario-escolar/eventos") =>
   render(
     <Provider store={createMockStore()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[endereco]}>
         <EventosLista />
       </MemoryRouter>
     </Provider>,
@@ -129,6 +129,15 @@ describe("EventosLista", () => {
     ).toBe(true);
     expect(screen.queryByRole("table")).toBeNull();
     expect((screen.getByRole("button", { name: "Novo" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("ao voltar de um evento reabre com o calendário do endereço", async () => {
+    renderizar("/calendario-escolar/eventos/1");
+
+    expect(await screen.findByText("Evento fictício B")).toBeTruthy();
+    const campo = document.getElementById("SGP_SELECT_TIPO_CALENDARIO") as HTMLInputElement;
+    expect(campo.value).toBe(CALENDARIO);
+    expect(servico.listar.mock.calls[0][2]).toMatchObject({ tipoCalendarioId: "1" });
   });
 
   it("ao escolher o calendário lista com as 5 colunas e Todas pré-selecionadas", async () => {
