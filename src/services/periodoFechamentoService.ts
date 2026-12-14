@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from "axios";
-import { getCalendarioApiUrlOuProxy } from "../config";
+import { getCalendarioApiUrl } from "../config";
 import { APLICACAO_SGP, type TipoCalendario } from "../core/constantes";
 import { paraDataApi } from "../core/datas";
 import type {
@@ -186,9 +186,9 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
   },
 });
 
-const api = () => ({ baseURL: getCalendarioApiUrlOuProxy() });
+const api = () => ({ baseURL: getCalendarioApiUrl() });
 
-// O proxy injeta a API Key; o cliente compartilhado envia o Bearer do NOVO-SGP.
+// O cliente compartilhado envia o Bearer do NOVO-SGP.
 export const periodoFechamentoService = criarFonteApiPeriodoFechamento({
   get: (url, config) => getSgp(url, { ...config, ...api() }),
   post: (url, dados) => postSgp(url, dados, api()),
