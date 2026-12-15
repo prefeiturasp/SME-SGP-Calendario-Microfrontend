@@ -82,6 +82,7 @@ const ReaberturaCadastro = () => {
   const [somenteConsulta, setSomenteConsulta] = useState(false);
   const [emEdicao, setEmEdicao] = useState(false);
   const [processando, setProcessando] = useState(false);
+  const [carregandoReabertura, setCarregandoReabertura] = useState(!novo);
   const [carregandoCalendarios, setCarregandoCalendarios] = useState(false);
   const [carregandoDres, setCarregandoDres] = useState(false);
   const [carregandoUes, setCarregandoUes] = useState(false);
@@ -139,16 +140,14 @@ const ReaberturaCadastro = () => {
   }, [params.tipoCalendarioId, params.id, calendarios]);
 
   useEffect(() => {
-    if (!params.id || !calendarios.length) return;
+    if (!params.id) return;
     let ativo = true;
-    setProcessando(true);
+    setCarregandoReabertura(true);
     fechamentoReaberturaService
       .obterPorId(params.id)
       .then((resposta) => {
         if (!ativo || !resposta.data?.id) return;
         const dados = resposta.data;
-        const calendarioAtual = calendarios.find((item) => item.id === dados.tipoCalendarioId);
-        if (calendarioAtual) setCalendario(calendarioAtual);
         const diaAprovacao = dados.aprovadoEm ? formatarUtc(dados.aprovadoEm) : null;
         setAprovacao(
           diaAprovacao && dados.aprovadoPor
@@ -169,12 +168,20 @@ const ReaberturaCadastro = () => {
       })
       .catch((error_) => exibirErrosApi(error_, usuario.logado))
       .finally(() => {
-        if (ativo) setProcessando(false);
+        if (ativo) setCarregandoReabertura(false);
       });
     return () => {
       ativo = false;
     };
-  }, [params.id, calendarios, usuario.logado]);
+  }, [params.id, usuario.logado]);
+
+  const calendarioDaReabertura = params.id ? valores?.tipoCalendarioId : undefined;
+
+  useEffect(() => {
+    if (!calendarioDaReabertura) return;
+    const atual = calendarios.find((item) => String(item.id) === calendarioDaReabertura);
+    if (atual) setCalendario(atual);
+  }, [calendarioDaReabertura, calendarios]);
 
   const dreInicial = valores?.dreCodigo;
   const ueInicial = valores?.ueCodigo;
