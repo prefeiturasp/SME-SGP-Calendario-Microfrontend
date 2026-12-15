@@ -198,7 +198,7 @@ const ReaberturaLista = () => {
 
   return (
     <>
-      <Cabecalho pagina="Período de Fechamento (Reabertura) (Micro frontend)">
+      <Cabecalho pagina="Período de Fechamento (Reabertura)">
         <BotaoVoltar onClick={() => navigate("/")} />
         <BotaoExcluir
           disabled={!permissoes.podeExcluir || !selecionados.length}

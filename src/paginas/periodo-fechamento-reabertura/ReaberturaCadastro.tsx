@@ -354,8 +354,8 @@ const ReaberturaCadastro = () => {
   };
 
   return (
-    <Loader loading={processando}>
-      <Cabecalho pagina="Período de Fechamento (Reabertura) (Micro frontend)">
+    <Loader loading={processando || carregandoReabertura}>
+      <Cabecalho pagina="Período de Fechamento (Reabertura)">
         <BotaoVoltar onClick={() => void voltar()} />
         <Botao
           id="SGP_BUTTON_CANCELAR"
