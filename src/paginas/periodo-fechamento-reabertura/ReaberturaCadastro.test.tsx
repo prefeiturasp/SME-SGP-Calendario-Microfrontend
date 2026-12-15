@@ -542,6 +542,18 @@ describe("alteração de reabertura", () => {
     expect(rotaAtual()).toBe(`${rota}/editar/1`);
   });
 
+  it("mostra o carregamento e busca a reabertura sem esperar os calendários", async () => {
+    vi.spyOn(fechamentoReaberturaService, "listarCalendarios").mockReturnValue(
+      new Promise(() => {}),
+    );
+    const obterPorId = vi.spyOn(fechamentoReaberturaService, "obterPorId");
+    renderizar("/editar/1");
+
+    expect(document.querySelector(".ant-spin-spinning")).toBeTruthy();
+    await waitFor(() => expect(obterPorId).toHaveBeenCalledWith("1"));
+    await waitFor(() => expect(campo("Descrição*").value).toBe(reaberturaRede));
+  });
+
   it("exibe o erro quando a reabertura não existe", async () => {
     renderizar("/editar/999");
 
@@ -553,6 +565,7 @@ describe("alteração de reabertura", () => {
         true,
       ),
     );
+    await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeNull());
   });
 
   it("mostra quem aprovou a reabertura", async () => {

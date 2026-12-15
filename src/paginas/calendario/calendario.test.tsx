@@ -91,7 +91,7 @@ const CODIGO_REABERTURA = "00000000-0000-4000-8000-000000000007";
 const CODIGO_CALENDARIO = "00000000-0000-4000-8000-000000000008";
 const ROTA_NOVA_REABERTURA = `${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/novo/${CODIGO_CALENDARIO}`;
 const ROTA_ALTERAR_REABERTURA = `${ROTAS.PERIODO_FECHAMENTO_REABERTURA}/editar/${CODIGO_REABERTURA}`;
-const TITULO_REABERTURA = "Período de Fechamento (Reabertura) (Micro frontend)";
+const TITULO_REABERTURA = "Período de Fechamento (Reabertura)";
 
 const storeComPermissoesDeReabertura = (permissoes: PermissoesTela) =>
   createMockStore({
@@ -120,15 +120,15 @@ describe("Calendario", () => {
     ["/calendario-escolar/periodos-escolares", "Cadastro do período escolar"],
     [
       "/calendario-escolar/periodo-fechamento-abertura",
-      "Período de Fechamento (Abertura) (Micro frontend)",
+      "Período de Fechamento (Abertura)",
     ],
     [
       "/calendario-escolar/periodo-fechamento-reabertura",
-      "Período de Fechamento (Reabertura) (Micro frontend)",
+      "Período de Fechamento (Reabertura)",
     ],
     [
       "/calendario-escolar/periodo-fechamento-reabertura/novo/15",
-      "Período de Fechamento (Reabertura) (Micro frontend)",
+      "Período de Fechamento (Reabertura)",
     ],
     [
       "/calendario-escolar/tipo-calendario-escolar",

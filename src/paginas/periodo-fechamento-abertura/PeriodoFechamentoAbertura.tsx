@@ -254,7 +254,7 @@ const PeriodoFechamentoAbertura = () => {
       >
         {(form) => (
           <>
-            <Cabecalho pagina="Período de Fechamento (Abertura) (Micro frontend)">
+            <Cabecalho pagina="Período de Fechamento (Abertura)">
               <BotaoVoltar onClick={() => void voltar(form)} />
               <Botao
                 id="SGP_BUTTON_CANCELAR"
