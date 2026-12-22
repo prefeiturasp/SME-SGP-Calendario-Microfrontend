@@ -67,9 +67,14 @@ describe("resolverTela", () => {
     expect(resolverTela(`${ROTAS.EVENTOS}/editar/5/1`)).toBe("evento-cadastro");
   });
 
+  it("encaminha a tela principal do calendário escolar", () => {
+    expect(resolverTela("/calendario-escolar")).toBe("calendario-escolar");
+    expect(resolverTela("/calendario-escolar/")).toBe("calendario-escolar");
+  });
+
   it("ignora rotas de calendário fora desta etapa", () => {
     expect(resolverTela("/calendario-escolar/avaliacao")).toBeNull();
-    expect(resolverTela("/calendario-escolar")).toBeNull();
+    expect(resolverTela("/calendario-escolar/calendario-professor")).toBeNull();
   });
 });
 

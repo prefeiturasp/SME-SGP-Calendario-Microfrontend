@@ -39,7 +39,8 @@ const resolverPeloEndereco = (pathname: string) => {
     pathname.includes("/calendario-escolar/periodo-fechamento-abertura") ||
     pathname.includes("/calendario-escolar/periodo-fechamento-reabertura") ||
     pathname.includes("/calendario-escolar/tipo-calendario-escolar") ||
-    pathname.includes("/calendario-escolar/tipo-eventos")
+    pathname.includes("/calendario-escolar/tipo-eventos") ||
+    semBarraFinal(pathname) === ROTAS.CALENDARIO_ESCOLAR
   );
 };
 

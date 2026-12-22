@@ -1,6 +1,9 @@
 import { ROTAS, type PermissoesTela } from "../constantes";
 
-export type TelaComPermissao = (typeof ROTAS)[keyof typeof ROTAS];
+export type TelaComPermissao = Exclude<
+  (typeof ROTAS)[keyof typeof ROTAS],
+  typeof ROTAS.CALENDARIO_ESCOLAR
+>;
 
 type CodigosDaTela = { consultar: string; incluir: string; excluir: string; alterar: string };
 
