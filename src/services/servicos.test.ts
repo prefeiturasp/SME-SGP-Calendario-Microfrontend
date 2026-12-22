@@ -12,6 +12,7 @@ vi.mock("../core/servico/apiSgp", () => ({
 import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import { abrangenciaService } from "./abrangenciaService";
 import { calendarioService } from "./calendarioService";
+import { periodoEscolarService } from "./periodoEscolarService";
 import { periodoFechamentoService } from "./periodoFechamentoService";
 
 const get = vi.mocked(getSgp);
@@ -218,6 +219,45 @@ describe("serviços HTTP do calendário", () => {
         tipoCalendarioId: "uuid-calendario",
         aplicacao: 1,
       }),
+      { baseURL: "https://calendar-api.test/api/v1" },
+    );
+  });
+
+  it("consulta calendários da abrangência e os respectivos bimestres", async () => {
+    get
+      .mockResolvedValueOnce({
+        data: {
+          itens: [],
+          total_itens: 0,
+          pagina_atual: 1,
+          tamanho_pagina: 100,
+        },
+      } as never)
+      .mockResolvedValueOnce({
+        data: {
+          tipo_calendario: "uuid-calendario",
+          ano_letivo: 2026,
+          cadastrado: false,
+          quantidade_bimestres: 4,
+          periodos: [],
+          criado_em: null,
+          criado_por: null,
+          criado_rf: null,
+          alterado_em: null,
+          alterado_por: null,
+          alterado_rf: null,
+        },
+      } as never);
+
+    await periodoEscolarService.listarCalendarios();
+    await periodoEscolarService.obterPorTipoCalendario("uuid-calendario");
+
+    expect(get).toHaveBeenCalledWith("/abrangencia/calendarios", {
+      baseURL: "https://calendar-api.test/api/v1",
+      params: { pagina_atual: 1, tamanho_pagina: 100 },
+    });
+    expect(get).toHaveBeenCalledWith(
+      "/bimestres/calendarios/uuid-calendario",
       { baseURL: "https://calendar-api.test/api/v1" },
     );
   });

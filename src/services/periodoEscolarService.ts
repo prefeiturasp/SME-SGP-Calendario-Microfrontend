@@ -121,7 +121,7 @@ export const criarFonteApiPeriodosEscolares = (cliente: Cliente): FontePeriodosE
       let pagina = 1;
       let total = 0;
       do {
-        const { data } = await cliente.get<PaginaApi>("/calendarios/tipos", {
+        const { data } = await cliente.get<PaginaApi>("/abrangencia/calendarios", {
           params: { pagina_atual: pagina++, tamanho_pagina: 100 },
         });
         itens.push(...data.itens);
