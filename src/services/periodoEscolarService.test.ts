@@ -36,7 +36,10 @@ describe("adaptador real de períodos escolares", () => {
       { id: uuid, descricao: "Calendário Anual", periodo: 1 },
       { id: "semestral", periodo: 2 },
     ]);
-    expect(cliente.get).toHaveBeenNthCalledWith(2, "/calendarios/tipos", {
+    expect(cliente.get).toHaveBeenNthCalledWith(1, "/abrangencia/calendarios", {
+      params: { pagina_atual: 1, tamanho_pagina: 100 },
+    });
+    expect(cliente.get).toHaveBeenNthCalledWith(2, "/abrangencia/calendarios", {
       params: { pagina_atual: 2, tamanho_pagina: 100 },
     });
   });
@@ -78,7 +81,7 @@ describe("adaptador real de períodos escolares", () => {
     });
     expect(cliente.put).toHaveBeenCalledTimes(1);
   });
-  it.each([401, 403, 404, 409])("propaga erro HTTP %s sem ocultar dados por fallback", async (status) => {
+  it.each([401, 403, 404, 409, 503])("propaga erro HTTP %s sem ocultar dados por fallback", async (status) => {
     cliente.get.mockRejectedValue({ response: { status, data: { codigo: "ACESSO_NEGADO", mensagens: ["Acesso negado."] } } });
     await expect(fonte.obterPorTipoCalendario(uuid)).rejects.toMatchObject({
       response: { status, data: { mensagens: ["ACESSO_NEGADO: Acesso negado."] } },
