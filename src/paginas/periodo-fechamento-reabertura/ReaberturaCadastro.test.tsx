@@ -6,6 +6,7 @@ import * as alertas from "../../core/config/alertas";
 import { ROTAS, type PermissoesTela } from "../../core/constantes";
 import { createMockStore } from "../../mocks/mockStore";
 import { fechamentoReaberturaService } from "../../services/fechamentoReaberturaService";
+import { porNome } from "../../test/consultas";
 import { tokenComPermissoes } from "../../test/token";
 import ReaberturaCadastro from "./ReaberturaCadastro";
 
@@ -65,7 +66,7 @@ const renderizar = (
   );
 };
 
-const botao = (nome: string) => screen.getByRole("button", { name: nome }) as HTMLButtonElement;
+const botao = (nome: string) => porNome<HTMLButtonElement>("button", nome);
 const campo = (nome: string) => screen.getByLabelText(nome) as HTMLInputElement;
 const rotaAtual = () => screen.getByLabelText("Rota atual").textContent;
 const selecionado = (nome: string) =>

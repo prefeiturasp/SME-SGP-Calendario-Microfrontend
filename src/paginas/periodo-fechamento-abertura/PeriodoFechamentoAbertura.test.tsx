@@ -236,7 +236,9 @@ describe("PeriodoFechamentoAbertura", () => {
 
     const inicios = await screen.findAllByLabelText("Início do Bimestre");
     expect(inicios).toHaveLength(2);
-    expect((inicios[0] as HTMLInputElement).value).toBe("2026-01-01");
+    await waitFor(() =>
+      expect((inicios[0] as HTMLInputElement).value).toBe("2026-01-01"),
+    );
     expect(
       (screen.getByRole("button", { name: "Cadastrar" }) as HTMLButtonElement)
         .disabled,

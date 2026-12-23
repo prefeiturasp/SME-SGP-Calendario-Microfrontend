@@ -67,6 +67,25 @@ vi.mock("../../services/abrangenciaService", () => ({
   },
 }));
 
+vi.mock("../../services/periodoFechamentoService", () => ({
+  periodoFechamentoService: {
+    listarCalendarios: vi.fn().mockResolvedValue([]),
+    obterPorTipoCalendario: vi.fn().mockResolvedValue({
+      fechamentosBimestres: [],
+    }),
+    salvar: vi.fn(),
+  },
+  errosCamposFechamento: () => ({}),
+}));
+
+vi.mock("../../services/periodoEscolarService", () => ({
+  periodoEscolarService: {
+    listarCalendarios: vi.fn().mockResolvedValue([]),
+    obterPorTipoCalendario: vi.fn().mockResolvedValue(null),
+    salvar: vi.fn(),
+  },
+}));
+
 vi.mock("../../services/eventoService", () => ({
   eventoService: {
     obterTiposCalendario: vi.fn().mockResolvedValue({ data: [] }),
