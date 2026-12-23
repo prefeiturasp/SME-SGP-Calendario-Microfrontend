@@ -110,12 +110,12 @@ describe("tela de calendário escolar", () => {
       expect(servico.imprimir).toHaveBeenCalledWith({
         DreCodigo: "-99",
         UeCodigo: "-99",
-        TipoCalendarioId: 1,
+        TipoCalendarioId: "e7412d9c-e17d-481a-9726-c1a531f42a3f",
         EhSME: true,
       }),
     );
     expect(servico.consultarDiasLetivos).toHaveBeenCalledWith({
-      tipoCalendarioId: 1,
+      tipoCalendarioId: "e7412d9c-e17d-481a-9726-c1a531f42a3f",
       dreId: "-99",
       ueId: "-99",
     });
@@ -241,6 +241,29 @@ describe("tela de calendário escolar", () => {
     await waitFor(() => expect(servico.consultarDiasLetivos).toHaveBeenCalled());
     fireEvent.click(porNome("button", "Janeiro"));
     await waitFor(() => expect(servico.obterTiposEventoDoMes).toHaveBeenCalled());
+  });
+
+  it("avisa quando a visão do calendário ainda não foi gerada", async () => {
+    servico.obterTiposCalendario.mockResolvedValue({
+      data: [tiposCalendarioMock[0]],
+    } as never);
+    servico.consultarDiasLetivos.mockRejectedValue({
+      response: {
+        status: 404,
+        data: {
+          codigo: "VISAO_NAO_GERADA",
+          mensagem: "A visão deste calendário ainda não foi gerada.",
+          erros: [],
+          mensagens: ["A visão deste calendário ainda não foi gerada."],
+        },
+      },
+    });
+    renderizar();
+
+    expect(
+      await screen.findByText("A visão deste calendário ainda não foi gerada."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Nº de dias letivos/)).toBeNull();
   });
 
   it("carrega UEs da DRE quando o perfil não é SME", async () => {

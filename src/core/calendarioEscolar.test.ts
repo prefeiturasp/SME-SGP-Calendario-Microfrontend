@@ -22,6 +22,8 @@ describe("regras do calendário escolar", () => {
       Modalidade.FUNDAMENTAL,
     );
     expect(converterModalidade(undefined)).toBeNull();
+    expect(converterModalidade("3")).toBe(Modalidade.INFANTIL);
+    expect(converterModalidade("3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d")).toBeNull();
   });
 
   it("omite o código Todas nas consultas de evento", () => {

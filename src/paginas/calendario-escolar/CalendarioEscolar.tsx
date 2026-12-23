@@ -188,7 +188,10 @@ const CalendarioEscolar = () => {
         ueId: ueSelecionada,
       })
       .then(({ data }) => setDiasLetivos(data ?? {}))
-      .catch(() => setDiasLetivos({}));
+      .catch((falha) => {
+        setDiasLetivos({});
+        exibirErrosApi(falha);
+      });
   }, [dreSelecionada, tipoSelecionado, ueSelecionada]);
 
   const aoSelecionarDre = (dre: string | string[]) => {
@@ -209,9 +212,9 @@ const CalendarioEscolar = () => {
     setAnoLetivo(tipo?.anoLetivo);
   };
 
-  const buscarTipo = (descricao: string) => {
-    if (descricao.length > 2 || descricao.length === 0) {
-      setPesquisaTipo(descricao);
+  const buscarTipo = (nome: string) => {
+    if (nome.length > 2 || nome.length === 0) {
+      setPesquisaTipo(nome);
     }
   };
 

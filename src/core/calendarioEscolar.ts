@@ -46,7 +46,7 @@ export type TipoCalendarioAutocomplete = {
   id: number | string;
   descricao: string;
   anoLetivo?: number;
-  modalidade?: number;
+  modalidade?: number | string;
 };
 
 export type DiasLetivos = {
@@ -77,8 +77,12 @@ export type FiltrosCalendarioEscolar = {
   anoLetivo?: number;
 };
 
-export const converterModalidade = (modalidadeCalendario?: number) => {
-  switch (modalidadeCalendario) {
+export const converterModalidade = (modalidadeCalendario?: number | string) => {
+  const codigo =
+    typeof modalidadeCalendario === "number"
+      ? modalidadeCalendario
+      : Number(modalidadeCalendario);
+  switch (codigo) {
     case ModalidadeTipoCalendario.EJA:
       return Modalidade.EJA;
     case ModalidadeTipoCalendario.CELP:
