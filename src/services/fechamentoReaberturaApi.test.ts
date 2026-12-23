@@ -26,10 +26,10 @@ const CALENDARIO = "7d3b5e4c-0f6a-4b8c-9d0e-3f4a5b6c7d8e";
 
 const criarDependencias = () => ({
   calendarios: {
-    obterTiposCalendarioAutoComplete: vi.fn(),
+    obterCalendariosDaAbrangencia: vi.fn(),
     converterModalidade: vi.fn(),
   },
-  abrangencias: { buscarDres: vi.fn(), buscarUes: vi.fn() },
+  abrangencias: { listarDres: vi.fn(), listarUes: vi.fn() },
 });
 const criarFonte = (dependencias = criarDependencias()) =>
   criarFonteApiFechamentoReabertura(dependencias);
@@ -275,23 +275,44 @@ describe("erros da API de reaberturas", () => {
 });
 
 describe("dados auxiliares das telas de reabertura", () => {
-  it("lista os calendários pelo serviço de tipos de calendário", async () => {
+  it("lista os calendários da abrangência do perfil", async () => {
     const dependencias = criarDependencias();
     const calendarios = [{ id: CALENDARIO, descricao: "Calendário 2026" }];
-    dependencias.calendarios.obterTiposCalendarioAutoComplete.mockResolvedValue({
+    dependencias.calendarios.obterCalendariosDaAbrangencia.mockResolvedValue({
       data: calendarios,
     });
 
     const resposta = await criarFonte(dependencias).listarCalendarios("2026");
 
-    expect(dependencias.calendarios.obterTiposCalendarioAutoComplete).toHaveBeenCalledWith("2026");
+    expect(dependencias.calendarios.obterCalendariosDaAbrangencia).toHaveBeenCalledWith("2026");
     expect(resposta.data).toBe(calendarios);
+  });
+
+  it("junta as DREs atuais e históricas do perfil", async () => {
+    const dependencias = criarDependencias();
+    dependencias.abrangencias.listarDres
+      .mockResolvedValueOnce({ data: [{ codigo: "108100", nome: "DRE BUTANTA" }] })
+      .mockResolvedValueOnce({
+        data: [
+          { codigo: "108100", nome: "DRE BUTANTA" },
+          { codigo: "108200", nome: "DRE CAMPO LIMPO" },
+        ],
+      });
+
+    const resposta = await criarFonte(dependencias).listarDres();
+
+    expect(dependencias.abrangencias.listarDres).toHaveBeenNthCalledWith(1, false);
+    expect(dependencias.abrangencias.listarDres).toHaveBeenNthCalledWith(2, true);
+    expect(resposta.data).toEqual([
+      { codigo: "108100", nome: "DRE BUTANTA" },
+      { codigo: "108200", nome: "DRE CAMPO LIMPO" },
+    ]);
   });
 
   it("junta as UEs atuais e históricas da DRE na modalidade do calendário", async () => {
     const dependencias = criarDependencias();
     dependencias.calendarios.converterModalidade.mockReturnValue(3);
-    dependencias.abrangencias.buscarUes
+    dependencias.abrangencias.listarUes
       .mockResolvedValueOnce({ data: [{ codigo: "1", nome: "EMEF A" }] })
       .mockResolvedValueOnce({
         data: [
@@ -310,11 +331,29 @@ describe("dados auxiliares das telas de reabertura", () => {
     expect(dependencias.calendarios.converterModalidade).toHaveBeenCalledWith(
       ModalidadeTipoCalendario.EJA,
     );
-    expect(dependencias.abrangencias.buscarUes).toHaveBeenNthCalledWith(1, "108100", 3, false, 2026);
-    expect(dependencias.abrangencias.buscarUes).toHaveBeenNthCalledWith(2, "108100", 3, true, 2026);
+    expect(dependencias.abrangencias.listarUes).toHaveBeenNthCalledWith(1, "108100", 3, false, 2026);
+    expect(dependencias.abrangencias.listarUes).toHaveBeenNthCalledWith(2, "108100", 3, true, 2026);
     expect(resposta.data).toEqual([
       { codigo: "1", nome: "EMEF A" },
       { codigo: "2", nome: "EMEF B" },
     ]);
+  });
+
+  it("mostra a mensagem da abrangência indisponível nas listas", async () => {
+    const dependencias = criarDependencias();
+    const mensagem =
+      "Não foi possível confirmar a abrangência do usuário. Tente novamente em instantes.";
+    const falha = falhaHttp(503, { codigo: "ABRANGENCIA_INDISPONIVEL", mensagem, erros: [] });
+    dependencias.calendarios.obterCalendariosDaAbrangencia.mockRejectedValue(falha);
+    dependencias.abrangencias.listarDres.mockRejectedValue(falha);
+    dependencias.abrangencias.listarUes.mockRejectedValue(falha);
+    const fonte = criarFonte(dependencias);
+    const esperado = respostaDeErro(503, "ABRANGENCIA_INDISPONIVEL", [mensagem]);
+
+    await expect(fonte.listarCalendarios()).rejects.toMatchObject(esperado);
+    await expect(fonte.listarDres()).rejects.toMatchObject(esperado);
+    await expect(
+      fonte.listarUes("108100", { id: CALENDARIO, descricao: "Calendário", anoLetivo: 2026 }),
+    ).rejects.toMatchObject(esperado);
   });
 });

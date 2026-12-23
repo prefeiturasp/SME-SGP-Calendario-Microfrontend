@@ -159,11 +159,15 @@ const obterTodasModalidades = async () => {
   return modalidades;
 };
 
+const ROTA_TIPOS_CALENDARIO = "/calendarios/tipos";
+const ROTA_CALENDARIOS_DA_ABRANGENCIA = "/abrangencia/calendarios";
+
 const obterPaginaTiposCalendario = (
   paginaAtual: number,
   tamanhoPagina: number,
+  rota = ROTA_TIPOS_CALENDARIO,
 ) =>
-  getSgp<PaginaApi<TipoCalendarioApi>>("/calendarios/tipos", {
+  getSgp<PaginaApi<TipoCalendarioApi>>(rota, {
     ...configApiCalendario(),
     params: {
       pagina_atual: paginaAtual,
@@ -171,14 +175,14 @@ const obterPaginaTiposCalendario = (
     },
   });
 
-const obterTodosTiposCalendario = async () => {
+const obterTodosTiposCalendario = async (rota: string) => {
   const itens: TipoCalendarioApi[] = [];
   const tamanhoPagina = 100;
   let paginaAtual = 1;
   let totalItens = 0;
 
   do {
-    const { data } = await obterPaginaTiposCalendario(paginaAtual, tamanhoPagina);
+    const { data } = await obterPaginaTiposCalendario(paginaAtual, tamanhoPagina, rota);
     itens.push(...data.itens);
     totalItens = data.total_itens;
     paginaAtual = data.pagina_atual + 1;
@@ -186,6 +190,20 @@ const obterTodosTiposCalendario = async () => {
   } while (itens.length < totalItens);
 
   return itens;
+};
+
+// O filtro por nome fica no cliente para ignorar acentos, o que a API não faz.
+const filtrarTiposCalendarioPorNome = async (rota: string, descricao: string) => {
+  const [itens, modalidades] = await Promise.all([
+    obterTodosTiposCalendario(rota),
+    obterTodasModalidades(),
+  ]);
+  const filtro = normalizarTexto(descricao);
+  return {
+    data: itens
+      .filter((item) => normalizarTexto(item.nome).includes(filtro))
+      .map((item) => mapearTipoCalendario(item, modalidades)),
+  };
 };
 
 const montarPayload = (dados: CadastroTipoCalendario) => ({
@@ -251,16 +269,8 @@ export const calendarioService = {
       { codigos_uuid: ids.map(String) },
       configApiCalendario(),
     ),
-  obterTiposCalendarioAutoComplete: async (descricao = "") => {
-    const [itens, modalidades] = await Promise.all([
-      obterTodosTiposCalendario(),
-      obterTodasModalidades(),
-    ]);
-    const filtro = normalizarTexto(descricao);
-    return {
-      data: itens
-        .filter((item) => normalizarTexto(item.nome).includes(filtro))
-        .map((item) => mapearTipoCalendario(item, modalidades)),
-    };
-  },
+  obterTiposCalendarioAutoComplete: (descricao = "") =>
+    filtrarTiposCalendarioPorNome(ROTA_TIPOS_CALENDARIO, descricao),
+  obterCalendariosDaAbrangencia: (descricao = "") =>
+    filtrarTiposCalendarioPorNome(ROTA_CALENDARIOS_DA_ABRANGENCIA, descricao),
 };

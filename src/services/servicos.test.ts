@@ -131,6 +131,64 @@ describe("serviços HTTP do calendário", () => {
     );
   });
 
+  it("busca todas as páginas dos calendários da abrangência e filtra pelo nome", async () => {
+    const calendario = (codigo: string, nome: string) => ({
+      codigo_uuid: codigo,
+      nome,
+      ano_letivo: 2026,
+      periodo: 2,
+      descricao_periodo: "Semestral",
+      modalidade: "uuid-eja",
+      semestre: 1,
+      situacao: true,
+    });
+    get.mockImplementation(async (rota, config) => {
+      if (rota === "/calendarios/modalidades") {
+        return {
+          data: {
+            itens: [{ codigo_uuid: "uuid-eja", descricao: "EJA" }],
+            total_itens: 1,
+            pagina_atual: 1,
+            tamanho_pagina: 10,
+          },
+        } as never;
+      }
+      const pagina = Number(config?.params?.pagina_atual);
+      return {
+        data: {
+          itens: [
+            pagina === 1
+              ? calendario("uuid-1", "Calendário EJA 2026")
+              : calendario("uuid-2", "Calendario Fundamental 2026"),
+          ],
+          total_itens: 2,
+          pagina_atual: pagina,
+          tamanho_pagina: 100,
+        },
+      } as never;
+    });
+
+    const resposta = await calendarioService.obterCalendariosDaAbrangencia("calendário eja");
+
+    expect(get).toHaveBeenCalledWith("/abrangencia/calendarios", {
+      baseURL: "https://calendar-api.test/api/v1",
+      params: { pagina_atual: 1, tamanho_pagina: 100 },
+    });
+    expect(get).toHaveBeenCalledWith(
+      "/abrangencia/calendarios",
+      expect.objectContaining({ params: { pagina_atual: 2, tamanho_pagina: 100 } }),
+    );
+    expect(get).not.toHaveBeenCalledWith("/calendarios/tipos", expect.anything());
+    expect(resposta.data).toEqual([
+      expect.objectContaining({
+        id: "uuid-1",
+        descricao: "Calendário EJA 2026",
+        anoLetivo: 2026,
+        modalidadeLegada: ModalidadeTipoCalendario.EJA,
+      }),
+    ]);
+  });
+
   it("mapeia a resposta paginada e identifica modalidade legada pelo nome", async () => {
     get
       .mockResolvedValueOnce({

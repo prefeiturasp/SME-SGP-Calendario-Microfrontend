@@ -41,16 +41,13 @@ export const mesclarAbrangencias = (
   atuais: Abrangencia[] | undefined,
   historicas: Abrangencia[] | undefined,
 ) => {
-  const merged: Abrangencia[] = [];
-  comoLista<Abrangencia>(atuais).forEach((item, indice) => {
-    merged[indice] = item;
-  });
-  comoLista<Abrangencia>(historicas).forEach((item, indice) => {
-    if (!merged.some((existente) => existente?.codigo === item?.codigo)) {
-      merged[indice] = item;
+  const mescladas = comoLista<Abrangencia>(atuais).filter(Boolean);
+  comoLista<Abrangencia>(historicas).forEach((item) => {
+    if (item && !mescladas.some((existente) => existente.codigo === item.codigo)) {
+      mescladas.push(item);
     }
   });
-  return Object.values(merged).filter(Boolean);
+  return mescladas;
 };
 
 export const bimestresMarcados = (bimestres: boolean[] | undefined) => {
