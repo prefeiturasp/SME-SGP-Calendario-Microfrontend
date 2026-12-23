@@ -4,7 +4,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -15,6 +14,7 @@ import type { PeriodoEscolarApi } from "../../core/regras/periodoEscolar";
 import * as apiSgp from "../../core/servico/apiSgp";
 import { createMockStore } from "../../mocks/mockStore";
 import { periodoEscolarService } from "../../services/periodoEscolarService";
+import { porNome } from "../../test/consultas";
 import PeriodosEscolares from "./PeriodosEscolares";
 
 vi.mock("../../services/periodoEscolarService", async () => {
@@ -43,10 +43,10 @@ const clicar = async (elemento: Element) => {
     fireEvent.click(elemento);
   });
 };
-const botao = (nome: string) =>
-  screen.getByRole("button", { name: nome }) as HTMLButtonElement;
-const data = (nome: string) =>
-  screen.getByRole("textbox", { name: nome }) as HTMLInputElement;
+const botao = (nome: string) => porNome<HTMLButtonElement>("button", nome);
+const data = (nome: string) => screen.getByLabelText(nome) as HTMLInputElement;
+const campoCalendario = () =>
+  screen.getByLabelText(/Calendário/) as HTMLInputElement;
 const renderizar = (permissoes: PermissoesTela = permissoesCompletas) =>
   render(
     <Provider
@@ -75,17 +75,14 @@ const aoSelecionarCalendario = (campo: HTMLElement) => {
   return escolher;
 };
 const selecionar = async (descricao: string) => {
-  const campo = () => screen.getByRole("combobox", { name: /Calendário/ }) as HTMLInputElement;
   await waitFor(async () => {
-    const escolher = aoSelecionarCalendario(campo());
+    const escolher = aoSelecionarCalendario(campoCalendario());
     expect(escolher).toBeTruthy();
     await act(async () => {
       escolher?.(descricao);
     });
-    expect(campo().value).toBe(descricao);
-    expect(
-      screen.getByRole("region", { name: "Períodos escolares" }).getAttribute("aria-busy")
-    ).toBe("false");
+    expect(campoCalendario().value).toBe(descricao);
+    expect(screen.getByLabelText("Períodos escolares").getAttribute("aria-busy")).toBe("false");
     if (descricao === infantil) {
       expect(data("Início do 1º Bimestre").value).toBe("04/02/2026");
     } else {
@@ -138,7 +135,7 @@ describe("formulário de bimestres com fonte de teste", () => {
     expect(botao("Cadastrar").disabled).toBe(true);
     await selecionar(infantil);
     expect(
-      screen.getByRole("heading", { name: "Cadastro do período escolar" })
+      porNome("heading", "Cadastro do período escolar")
     ).toBeTruthy();
     expect(screen.getAllByRole("group")).toHaveLength(4);
     expect(data("Início do 1º Bimestre").value).toBe("04/02/2026");
@@ -199,9 +196,8 @@ describe("formulário de bimestres com fonte de teste", () => {
     });
     renderizar();
     await waitFor(async () => {
-      const campo = screen.getByRole("combobox", { name: /Calendário/ });
-      await act(async () => aoSelecionarCalendario(campo)?.(infantil));
-      expect((campo as HTMLInputElement).value).toBe(infantil);
+      await act(async () => aoSelecionarCalendario(campoCalendario())?.(infantil));
+      expect(campoCalendario().value).toBe(infantil);
       expect(consultar).toHaveBeenCalled();
     }, { timeout: 15000 });
     expect(await screen.findByText("PERMISSION_DENIED: Acesso negado.")).toBeTruthy();
@@ -270,8 +266,7 @@ describe("formulário de bimestres com fonte de teste", () => {
     const consultar = vi.spyOn(periodoEscolarService, "obterPorTipoCalendario");
     renderizar({});
     expect(
-      (screen.getByRole("combobox", { name: /Calendário/ }) as HTMLInputElement)
-        .disabled
+      campoCalendario().disabled
     ).toBe(true);
     expect(listar).not.toHaveBeenCalled();
     expect(consultar).not.toHaveBeenCalled();
@@ -291,15 +286,14 @@ describe("formulário de bimestres com fonte de teste", () => {
         })
     );
     renderizar();
-    const campo = () => screen.getByRole("combobox", { name: /Calendário/ });
     await waitFor(() => expect(listagem).toHaveBeenCalled());
     await act(async () => {
       await listagem.mock.results[0]?.value;
     });
     await act(async () => {
-      aoSelecionarCalendario(campo())?.(infantil);
+      aoSelecionarCalendario(campoCalendario())?.(infantil);
     });
-    await waitFor(() => expect((campo() as HTMLInputElement).value).toBe(infantil));
+    await waitFor(() => expect(campoCalendario().value).toBe(infantil));
     await selecionar(fundamental);
     await act(async () =>
       resolver({
@@ -326,9 +320,7 @@ describe("formulário de bimestres com fonte de teste", () => {
     expect(await screen.findByText(/deseja salvar agora/)).toBeTruthy();
     // O Cancelar do diálogo descarta as alterações, conforme o fluxo legado.
     await clicar(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Cancelar",
-      })
+      porNome("button", "Cancelar", screen.getByRole("dialog"))
     );
     expect(screen.getByLabelText("Rota atual").textContent).toBe("/");
   });

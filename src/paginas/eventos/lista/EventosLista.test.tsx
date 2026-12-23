@@ -1,5 +1,4 @@
 import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -191,7 +190,8 @@ describe("EventosLista", () => {
     const chamadas = servico.listar.mock.calls.length;
 
     const campo = screen.getByPlaceholderText("Data início");
-    await userEvent.type(campo, "10/03/2025");
+    fireEvent.mouseDown(campo);
+    fireEvent.change(campo, { target: { value: "10/03/2025" } });
     fireEvent.keyDown(campo, { key: "Enter", code: "Enter", keyCode: 13 });
     fireEvent.blur(campo);
 
