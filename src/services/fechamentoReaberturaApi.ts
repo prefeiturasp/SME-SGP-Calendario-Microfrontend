@@ -9,7 +9,7 @@ import {
 } from "../core/fechamentoReabertura";
 import { mesclarAbrangencias } from "../core/regras/reabertura";
 import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
-import { abrangenciaService } from "./abrangenciaService";
+import { abrangenciaApi } from "./abrangenciaApi";
 import { calendarioService } from "./calendarioService";
 
 type ItemApi = {
@@ -35,17 +35,16 @@ type DetalheApi = ItemApi & {
 type Dependencias = {
   calendarios: Pick<
     typeof calendarioService,
-    "obterTiposCalendarioAutoComplete" | "converterModalidade"
+    "obterCalendariosDaAbrangencia" | "converterModalidade"
   >;
-  abrangencias: Pick<typeof abrangenciaService, "buscarDres" | "buscarUes">;
+  abrangencias: Pick<typeof abrangenciaApi, "listarDres" | "listarUes">;
 };
 
 const DEPENDENCIAS_PADRAO: Dependencias = {
   calendarios: calendarioService,
-  abrangencias: abrangenciaService,
+  abrangencias: abrangenciaApi,
 };
 
-// As rotas de reabertura terminam em barra; sem ela o Django redireciona.
 const RECURSO = "/reaberturas/";
 
 const api = () => ({ baseURL: getCalendarioApiUrl() });
@@ -103,19 +102,28 @@ export const criarFonteApiFechamentoReabertura = ({
   calendarios,
   abrangencias,
 }: Dependencias = DEPENDENCIAS_PADRAO): FonteFechamentoReabertura => ({
-  listarCalendarios: async (descricao = "") => {
-    const { data } = await calendarios.obterTiposCalendarioAutoComplete(descricao);
-    return { data, status: 200 };
-  },
-  listarDres: () => abrangencias.buscarDres(),
-  listarUes: async (dreCodigo, calendario) => {
-    const modalidade = calendarios.converterModalidade(calendario.modalidadeLegada);
-    const [atuais, historicas] = await Promise.all([
-      abrangencias.buscarUes(dreCodigo, modalidade, false, calendario.anoLetivo),
-      abrangencias.buscarUes(dreCodigo, modalidade, true, calendario.anoLetivo),
-    ]);
-    return { data: mesclarAbrangencias(atuais.data, historicas.data), status: 200 };
-  },
+  listarCalendarios: (descricao = "") =>
+    comErroNormalizado(async () => {
+      const { data } = await calendarios.obterCalendariosDaAbrangencia(descricao);
+      return { data, status: 200 };
+    }),
+  listarDres: () =>
+    comErroNormalizado(async () => {
+      const [atuais, historicas] = await Promise.all([
+        abrangencias.listarDres(false),
+        abrangencias.listarDres(true),
+      ]);
+      return { data: mesclarAbrangencias(atuais.data, historicas.data), status: 200 };
+    }),
+  listarUes: (dreCodigo, calendario) =>
+    comErroNormalizado(async () => {
+      const modalidade = calendarios.converterModalidade(calendario.modalidadeLegada);
+      const [atuais, historicas] = await Promise.all([
+        abrangencias.listarUes(dreCodigo, modalidade, false, calendario.anoLetivo),
+        abrangencias.listarUes(dreCodigo, modalidade, true, calendario.anoLetivo),
+      ]);
+      return { data: mesclarAbrangencias(atuais.data, historicas.data), status: 200 };
+    }),
   listar: (pagina, registros, filtro) =>
     comErroNormalizado(async () => {
       const escopo = {

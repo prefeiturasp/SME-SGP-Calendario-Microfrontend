@@ -82,6 +82,17 @@ describe("regras da reabertura", () => {
       "Zona Norte",
     ]);
   });
+
+  it("mantém as abrangências atuais quando a histórica traz outras", () => {
+    const lista = mesclarAbrangencias(
+      [
+        { codigo: "1", nome: "Zona Norte" },
+        { codigo: "2", nome: "Butantã" },
+      ],
+      [{ codigo: "3", nome: "Ipiranga" }],
+    );
+    expect(lista.map((item) => item.codigo)).toEqual(["1", "2", "3"]);
+  });
 });
 
 describe("sobreposição de reaberturas", () => {
