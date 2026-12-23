@@ -47,6 +47,18 @@ vi.mock("../../services/calendarioService", () => ({
   },
 }));
 
+vi.mock("../../services/calendarioEscolarService", () => ({
+  calendarioEscolarService: {
+    buscarDres: vi.fn().mockResolvedValue({ data: [] }),
+    buscarUes: vi.fn().mockResolvedValue({ data: [] }),
+    obterTiposCalendario: vi.fn().mockResolvedValue({ data: [] }),
+    consultarDiasLetivos: vi.fn().mockResolvedValue({ data: {} }),
+    obterTiposEventoDoMes: vi.fn().mockResolvedValue({ data: [] }),
+    obterEventosDoDia: vi.fn().mockResolvedValue({ data: [] }),
+    imprimir: vi.fn().mockResolvedValue({}),
+  },
+}));
+
 vi.mock("../../services/abrangenciaService", () => ({
   abrangenciaService: {
     buscarDres: vi.fn().mockResolvedValue({ data: [] }),
@@ -110,6 +122,7 @@ describe("Calendario", () => {
   });
 
   it.each([
+    ["/calendario-escolar", "Calendário escolar"],
     ["/calendario-escolar/eventos", "Eventos do calendário escolar"],
     ["/calendario-escolar/eventos/10", "Eventos do calendário escolar"],
     ["/calendario-escolar/eventos/novo/1", "Cadastro de eventos do calendário escolar"],

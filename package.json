@@ -9,7 +9,7 @@
     "build": "npm run generate-env && tsc -b && vite build",
     "lint": "tsc -b --pretty false",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage && node scripts/check-coverage-calendario-escolar.js",
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "mf:dev": "npm run generate-env && concurrently \"npm run build -- --watch\" \"vite preview --port 5175 --strictPort\""

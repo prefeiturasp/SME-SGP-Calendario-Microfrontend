@@ -3,6 +3,7 @@ import { ehCodigoTipoFeriado } from "./tipoFeriado";
 import { semBarraFinal } from "./utils";
 
 export type TelaCalendario =
+  | "calendario-escolar"
   | "eventos"
   | "evento-cadastro"
   | "tipo-feriado"
@@ -97,6 +98,10 @@ export const resolverTela = (pathname: string): TelaCalendario | null => {
 
   if (caminho === ROTAS.TIPO_CALENDARIO_ESCOLAR) {
     return "tipo-calendario-escolar";
+  }
+
+  if (caminho === ROTAS.CALENDARIO_ESCOLAR) {
+    return "calendario-escolar";
   }
 
   return null;

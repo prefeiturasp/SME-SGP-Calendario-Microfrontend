@@ -1,0 +1,269 @@
+.calendario-escolar-filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+}
+
+.calendario-escolar-historico {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+
+.calendario-escolar-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 40px;
+  margin-bottom: 8px;
+}
+
+.calendario-escolar-dias-letivos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendario-escolar-label-dias {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  padding: 6px;
+  border-radius: 4px;
+}
+
+.calendario-escolar-label-dias.ok {
+  background-color: #086397;
+}
+
+.calendario-escolar-label-dias.abaixo {
+  background-color: #c0640e;
+}
+
+.grade-anual {
+  width: 100%;
+}
+
+.grade-anual-faixa {
+  display: flex;
+}
+
+.mes-cabecalho {
+  width: 25%;
+  padding: 0;
+}
+
+.mes-cabecalho-botao {
+  display: flex;
+  width: 100%;
+  border: 1px solid #c4c4c4;
+  background: #f7f9fa;
+  padding: 0;
+  text-align: left;
+}
+
+.mes-cabecalho-botao.aberto {
+  border-bottom: 0;
+  background: #fff;
+}
+
+.mes-cabecalho-botao:disabled {
+  cursor: not-allowed;
+}
+
+.mes-cabecalho-botao:not(:disabled) {
+  cursor: pointer;
+}
+
+.mes-cabecalho:not(:first-child) .mes-cabecalho-botao {
+  border-left: 0;
+}
+
+.grade-anual-faixa + .mes-completo,
+.grade-anual-faixa:not(:first-child) .mes-cabecalho-botao {
+  border-top: 0;
+}
+
+.grade-anual-faixa:not(:first-of-type) .mes-cabecalho-botao {
+  border-top: 0;
+}
+
+.mes-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 75px;
+  width: 35px;
+  background-color: #6933ff;
+  color: #fff;
+}
+
+.mes-cabecalho-botao.aberto .mes-chevron {
+  background-color: #fff;
+  color: #42474a;
+}
+
+.mes-cabecalho-nome {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-left: 8px;
+  font-size: 16px;
+  color: #42474a;
+}
+
+.mes-cabecalho-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding-right: 12px;
+  font-size: 14px;
+}
+
+.mes-completo {
+  width: 100%;
+  border: 1px solid #c4c4c4;
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.mes-completo-semana-cabecalho,
+.mes-completo-semana {
+  display: flex;
+  width: 100%;
+}
+
+.mes-completo-semana-cabecalho {
+  padding: 24px 0 16px;
+  border-bottom: 1px solid #c4c4c4;
+}
+
+.mes-completo-dia-semana {
+  flex: 1;
+  text-align: center;
+  color: #6c757d;
+  font-size: 12px;
+}
+
+.mes-dia {
+  flex: 1;
+  position: relative;
+  height: 62px;
+  cursor: pointer;
+  border: 1px solid #c4c4c4;
+  border-left: 0;
+  border-top: 0;
+  padding: 0;
+  background: #fff;
+  text-align: left;
+  overflow: hidden;
+}
+
+.mes-dia.domingo {
+  background-color: #fee4e2;
+}
+
+.mes-dia.sabado {
+  background-color: #f7f9fa;
+  border-right: 0;
+}
+
+.mes-dia.selecionado {
+  background-color: #fff;
+  border-bottom: 0;
+}
+
+.mes-dia-numero {
+  position: absolute;
+  left: 8px;
+  bottom: 10px;
+  line-height: 16px;
+  font-size: 16px;
+  color: #42474a;
+}
+
+.mes-dia-numero.fora {
+  color: #dadada;
+}
+
+.mes-dia-evento {
+  position: absolute;
+  bottom: 5px;
+  right: 10px;
+}
+
+.pilula-evento {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 60px;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #0097a7;
+  color: #fff;
+  font-size: 12px;
+}
+
+.dia-completo {
+  display: none;
+  overflow: hidden;
+  width: 100%;
+  border-bottom: 1px solid #c4c4c4;
+}
+
+.dia-completo.visivel {
+  display: block;
+  overflow: auto;
+  padding: 0.1rem;
+}
+
+.dia-completo-linha {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #dadada;
+}
+
+.dia-completo-evento {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.4rem;
+}
+
+.dia-completo-detalhes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 0.5rem;
+  font-weight: bold;
+}
+
+.dia-completo-detalhes span {
+  font-weight: normal;
+}
+
+.dia-completo-info {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #086397;
+  margin-right: 5px;
+  gap: 8px;
+}
+
+.dia-completo-vazio {
+  display: flex;
+  width: 100%;
+  min-height: 80px;
+  justify-content: center;
+  align-items: center;
+  font-size: 25px;
+  color: #a4a4a4;
+}
+
+@media (max-width: 768px) {
+  .calendario-escolar-filtros {
+    grid-template-columns: 1fr;
+  }
+}

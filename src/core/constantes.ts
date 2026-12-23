@@ -4,6 +4,7 @@ export const APLICACAO_SGP = 1;
 export const URL_HOME = "/";
 
 export const ROTAS = {
+  CALENDARIO_ESCOLAR: "/calendario-escolar",
   EVENTOS: "/calendario-escolar/eventos",
   TIPO_FERIADO: "/calendario-escolar/tipo-feriado",
   TIPO_CALENDARIO_ESCOLAR: "/calendario-escolar/tipo-calendario-escolar",

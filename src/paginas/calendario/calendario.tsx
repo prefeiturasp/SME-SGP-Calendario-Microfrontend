@@ -15,6 +15,7 @@ import {
 } from "../../core/rotas";
 import { registrarDispatch } from "../../core/sessao";
 import { definirSessaoApi } from "../../core/servico/apiSgp";
+import CalendarioEscolar from "../calendario-escolar/CalendarioEscolar";
 import EventosCadastro from "../eventos/cadastro/EventosCadastro";
 import EventosLista from "../eventos/lista/EventosLista";
 import PeriodoFechamentoAbertura from "../periodo-fechamento-abertura/PeriodoFechamentoAbertura";
@@ -111,6 +112,9 @@ const Calendario = ({ apiUrl, calendarioApiUrl }: CalendarioProps) => {
         )}
         {tela === "tipo-calendario-escolar-cadastro" && (
           <TipoCalendarioCadastro key={`tipo-calendario-form-${versaoEndereco}`} />
+        )}
+        {tela === "calendario-escolar" && (
+          <CalendarioEscolar key={`calendario-escolar-${versaoEndereco}`} />
         )}
         {!tela && <p>Tela de calendário não encontrada para esta rota.</p>}
       </div>
