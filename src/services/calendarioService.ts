@@ -192,7 +192,6 @@ const obterTodosTiposCalendario = async (rota: string) => {
   return itens;
 };
 
-// O filtro por nome fica no cliente para ignorar acentos, o que a API não faz.
 const filtrarTiposCalendarioPorNome = async (rota: string, descricao: string) => {
   const [itens, modalidades] = await Promise.all([
     obterTodosTiposCalendario(rota),
