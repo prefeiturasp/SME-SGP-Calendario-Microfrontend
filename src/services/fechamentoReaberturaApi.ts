@@ -45,7 +45,6 @@ const DEPENDENCIAS_PADRAO: Dependencias = {
   abrangencias: abrangenciaApi,
 };
 
-// As rotas de reabertura terminam em barra; sem ela o Django redireciona.
 const RECURSO = "/reaberturas/";
 
 const api = () => ({ baseURL: getCalendarioApiUrl() });
@@ -108,7 +107,6 @@ export const criarFonteApiFechamentoReabertura = ({
       const { data } = await calendarios.obterCalendariosDaAbrangencia(descricao);
       return { data, status: 200 };
     }),
-  // A gravação aceita os vínculos atuais e os históricos; as listas mostram os dois.
   listarDres: () =>
     comErroNormalizado(async () => {
       const [atuais, historicas] = await Promise.all([
