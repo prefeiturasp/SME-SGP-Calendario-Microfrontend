@@ -145,21 +145,52 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
       let pagina = 1;
       let total = 0;
       do {
+        const proxima_pagina = pagina++;
+        const params = new URLSearchParams({ pagina_atual: String(proxima_pagina), tamanho_pagina: "100" });
+
+        const nome = normalizar(pesquisa);
+        if (nome) {
+          params.append("nome", nome);
+        }
+
         const { data } = await cliente.get<PaginaApi<CalendarioApi>>(
           "/calendarios/tipos",
-          { params: { pagina_atual: pagina++, tamanho_pagina: 100 } },
+          { params },
         );
         itens.push(...data.itens);
         total = data.total_itens;
         if (!data.itens.length) break;
       } while (itens.length < total);
-      const filtro = normalizar(pesquisa);
       return itens
-        .filter((item) => normalizar(item.nome).includes(filtro))
         .map(mapearCalendario);
     } catch (error) {
       return traduzirErro(error);
     }
+  },
+  listarCalendariosAbrangencia: async (pesquisa = "") => {
+    try {
+      const itens: CalendarioApi[] = [];
+      let pagina = 1;
+      let total = 0;
+      do {
+        const { data } = await cliente.get<PaginaApi<CalendarioApi>>("/abrangencia/calendarios", {
+          params: { pagina_atual: pagina++, tamanho_pagina: 100 },
+        });
+        itens.push(...data.itens);
+        total = data.total_itens;
+        if (!data.itens.length) break;
+      } while (itens.length < total);
+      const filtro = normalizar(pesquisa);
+      return itens.filter((item) => normalizar(item.nome).includes(filtro)).map((item) => ({
+        id: item.codigo_uuid,
+        descricao: item.nome,
+        nome: item.nome,
+        anoLetivo: item.ano_letivo,
+        periodo: item.periodo,
+        descricaoPeriodo: item.descricao_periodo,
+        modalidade: item.modalidade ?? undefined,
+      }));
+    } catch (error_) { return traduzirErro(error_); }
   },
   obterPorTipoCalendario: async (tipoCalendarioId: number | string) => {
     try {
@@ -177,8 +208,8 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
       const { data } = await cliente.get<FechamentoAbertura>(RECURSO, {
         params: {
           tipoCalendarioId: fechamento.tipoCalendarioId,
-          aplicacao: APLICACAO_SGP,
-        },
+          aplicacao: APLICACAO_SGP
+        }
       });
       return data;
     } catch (error) {
