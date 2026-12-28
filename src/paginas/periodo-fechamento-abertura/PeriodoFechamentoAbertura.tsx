@@ -27,6 +27,8 @@ import type { RootState } from "../../types/redux";
 
 type Formulario = FormikProps<Record<string, unknown>>;
 
+const TEMPO_ESPERA_MILISEGUNDOS = 500;
+
 const vazio = (): FechamentoAbertura => ({
   tipoCalendarioId: null,
   migrado: false,
@@ -72,6 +74,7 @@ const PeriodoFechamentoAbertura = () => {
   const podeConsultar = !!permissoes?.podeConsultar;
   const [somenteConsulta, setSomenteConsulta] = useState(false);
   const [lista, setLista] = useState<TipoCalendario[]>([]);
+  const [textoBusca, setTextoBusca] = useState("");
   const [pesquisa, setPesquisa] = useState("");
   const [carregandoTipos, setCarregandoTipos] = useState(false);
   const [processando, setProcessando] = useState(false);
@@ -104,6 +107,14 @@ const PeriodoFechamentoAbertura = () => {
   }, [permissoes]);
 
   useEffect(() => {
+    const espera = setTimeout(
+      () => setPesquisa(textoBusca),
+      TEMPO_ESPERA_MILISEGUNDOS,
+    );
+    return () => clearTimeout(espera);
+  }, [textoBusca]);
+
+  useEffect(() => {
     let ativo = true;
     if (!podeConsultar) {
       setLista([]);
@@ -111,7 +122,7 @@ const PeriodoFechamentoAbertura = () => {
     }
     setCarregandoTipos(true);
     periodoFechamentoService
-      .listarCalendarios(pesquisa)
+      .listarCalendariosAbrangencia(pesquisa)
       .then((dados) => {
         if (ativo) setLista(dados);
       })
@@ -290,7 +301,7 @@ const PeriodoFechamentoAbertura = () => {
                     mensagemErro="Campo obrigatório"
                     onSelect={(texto) => selecionar(texto, true)}
                     onChange={(texto) => selecionar(texto, false)}
-                    handleSearch={setPesquisa}
+                    handleSearch={setTextoBusca}
                   />
                 </div>
                 {registroMigrado && (

@@ -70,7 +70,7 @@ test("cadastra todos os bimestres e recarrega o fechamento salvo", async ({
       /^.*\/api-calendario/,
       "",
     );
-    if (caminho === "/calendarios/tipos") {
+    if (caminho === "/abrangencia/calendarios") {
       return responder(route, pagina([calendario]));
     }
     if (caminho === "/periodos/fechamentos/aberturas") {
@@ -107,7 +107,7 @@ test("bloqueia o cadastro quando o calendário não possui períodos escolares",
       /^.*\/api-calendario/,
       "",
     );
-    if (caminho === "/calendarios/tipos") {
+    if (caminho === "/abrangencia/calendarios") {
       return responder(route, pagina([calendario]));
     }
     return responder(

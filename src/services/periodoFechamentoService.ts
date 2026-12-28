@@ -139,23 +139,31 @@ export const errosCamposFechamento = (falha: unknown) =>
   (falha as ErroFechamento | null)?.campos ?? {};
 
 export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
-  listarCalendarios: async (pesquisa = "") => {
+  listarCalendariosAbrangencia: async (pesquisa = "") => {
     try {
       const itens: CalendarioApi[] = [];
       let pagina = 1;
       let total = 0;
+
+      const TAMANHO_PAGINA = "100";
+      const nome = normalizar(pesquisa);
+
       do {
         const { data } = await cliente.get<PaginaApi<CalendarioApi>>(
-          "/calendarios/tipos",
-          { params: { pagina_atual: pagina++, tamanho_pagina: 100 } },
+          "/abrangencia/calendarios",
+          {
+            params: {
+              tamanho_pagina: TAMANHO_PAGINA,
+              pagina_atual: pagina++,
+              nome,
+            }
+          },
         );
         itens.push(...data.itens);
         total = data.total_itens;
         if (!data.itens.length) break;
       } while (itens.length < total);
-      const filtro = normalizar(pesquisa);
       return itens
-        .filter((item) => normalizar(item.nome).includes(filtro))
         .map(mapearCalendario);
     } catch (error) {
       return traduzirErro(error);
@@ -177,8 +185,8 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
       const { data } = await cliente.get<FechamentoAbertura>(RECURSO, {
         params: {
           tipoCalendarioId: fechamento.tipoCalendarioId,
-          aplicacao: APLICACAO_SGP,
-        },
+          aplicacao: APLICACAO_SGP
+        }
       });
       return data;
     } catch (error) {
