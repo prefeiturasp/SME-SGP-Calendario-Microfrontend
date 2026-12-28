@@ -139,23 +139,25 @@ export const errosCamposFechamento = (falha: unknown) =>
   (falha as ErroFechamento | null)?.campos ?? {};
 
 export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
-  listarCalendarios: async (pesquisa = "") => {
+  listarCalendariosAbrangencia: async (pesquisa = "") => {
     try {
       const itens: CalendarioApi[] = [];
       let pagina = 1;
       let total = 0;
+
+      const TAMANHO_PAGINA = "100";
+      const nome = normalizar(pesquisa);
+
       do {
-        const proxima_pagina = pagina++;
-        const params = new URLSearchParams({ pagina_atual: String(proxima_pagina), tamanho_pagina: "100" });
-
-        const nome = normalizar(pesquisa);
-        if (nome) {
-          params.append("nome", nome);
-        }
-
         const { data } = await cliente.get<PaginaApi<CalendarioApi>>(
-          "/calendarios/tipos",
-          { params },
+          "/abrangencia/calendarios",
+          {
+            params: {
+              tamanho_pagina: TAMANHO_PAGINA,
+              pagina_atual: pagina++,
+              nome,
+            }
+          },
         );
         itens.push(...data.itens);
         total = data.total_itens;
@@ -166,31 +168,6 @@ export const criarFonteApiPeriodoFechamento = (cliente: Cliente) => ({
     } catch (error) {
       return traduzirErro(error);
     }
-  },
-  listarCalendariosAbrangencia: async (pesquisa = "") => {
-    try {
-      const itens: CalendarioApi[] = [];
-      let pagina = 1;
-      let total = 0;
-      do {
-        const { data } = await cliente.get<PaginaApi<CalendarioApi>>("/abrangencia/calendarios", {
-          params: { pagina_atual: pagina++, tamanho_pagina: 100 },
-        });
-        itens.push(...data.itens);
-        total = data.total_itens;
-        if (!data.itens.length) break;
-      } while (itens.length < total);
-      const filtro = normalizar(pesquisa);
-      return itens.filter((item) => normalizar(item.nome).includes(filtro)).map((item) => ({
-        id: item.codigo_uuid,
-        descricao: item.nome,
-        nome: item.nome,
-        anoLetivo: item.ano_letivo,
-        periodo: item.periodo,
-        descricaoPeriodo: item.descricao_periodo,
-        modalidade: item.modalidade ?? undefined,
-      }));
-    } catch (error_) { return traduzirErro(error_); }
   },
   obterPorTipoCalendario: async (tipoCalendarioId: number | string) => {
     try {
