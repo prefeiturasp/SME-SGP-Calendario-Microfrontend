@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { FormikProps } from "formik";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   confirmar: vi.fn(),
   sucesso: vi.fn(),
   exibirErrosApi: vi.fn(),
-  listarCalendarios: vi.fn(),
+  listarCalendariosAbrangencia: vi.fn(),
   obterPorTipoCalendario: vi.fn(),
   salvar: vi.fn(),
   auditoria: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock("../../core/config/alertas", () => ({
 
 vi.mock("../../services/periodoFechamentoService", () => ({
   periodoFechamentoService: {
-    listarCalendarios: mocks.listarCalendarios,
+    listarCalendariosAbrangencia: mocks.listarCalendariosAbrangencia,
     obterPorTipoCalendario: mocks.obterPorTipoCalendario,
     salvar: mocks.salvar,
   },
@@ -98,6 +98,7 @@ vi.mock("../../componentes/ui/SelectAutocomplete", () => ({
     value,
     disabled,
     onSelect,
+    handleSearch,
   }: {
     id: string;
     label: string;
@@ -105,7 +106,13 @@ vi.mock("../../componentes/ui/SelectAutocomplete", () => ({
     value?: string;
     disabled?: boolean;
     onSelect?: (descricao: string) => void;
+    handleSearch?: (texto: string) => void;
   }) => (
+    <>
+    <input
+      aria-label="Pesquisar"
+      onChange={(evento) => handleSearch?.(evento.target.value)}
+    />
     <label htmlFor={id}>
       {label}
       <select
@@ -123,6 +130,7 @@ vi.mock("../../componentes/ui/SelectAutocomplete", () => ({
         ))}
       </select>
     </label>
+    </>
   ),
 }));
 
@@ -199,7 +207,7 @@ describe("PeriodoFechamentoAbertura", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.confirmar.mockResolvedValue(true);
-    mocks.listarCalendarios.mockResolvedValue(calendarios);
+    mocks.listarCalendariosAbrangencia.mockResolvedValue(calendarios);
     mocks.obterPorTipoCalendario.mockResolvedValue(resposta());
     mocks.salvar.mockResolvedValue({
       ...resposta(),
@@ -309,6 +317,30 @@ describe("PeriodoFechamentoAbertura", () => {
     expect(mocks.exibirErrosApi).toHaveBeenCalled();
   });
 
+  it("aguarda o fim da digitação para pesquisar os calendários", async () => {
+    renderizar();
+    await waitFor(() =>
+      expect(mocks.listarCalendariosAbrangencia).toHaveBeenCalledWith(""),
+    );
+    mocks.listarCalendariosAbrangencia.mockClear();
+    vi.useFakeTimers();
+
+    try {
+      const campo = screen.getByLabelText("Pesquisar");
+      fireEvent.change(campo, { target: { value: "ej" } });
+      await act(() => vi.advanceTimersByTimeAsync(499));
+      fireEvent.change(campo, { target: { value: "eja" } });
+      await act(() => vi.advanceTimersByTimeAsync(499));
+      expect(mocks.listarCalendariosAbrangencia).not.toHaveBeenCalled();
+
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(mocks.listarCalendariosAbrangencia).toHaveBeenCalledOnce();
+      expect(mocks.listarCalendariosAbrangencia).toHaveBeenCalledWith("eja");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("não consulta dados sem permissão", async () => {
     renderizar({});
 
@@ -320,7 +352,7 @@ describe("PeriodoFechamentoAbertura", () => {
     expect(
       (screen.getByLabelText("Calendário") as HTMLSelectElement).disabled,
     ).toBe(true);
-    expect(mocks.listarCalendarios).not.toHaveBeenCalled();
+    expect(mocks.listarCalendariosAbrangencia).not.toHaveBeenCalled();
     expect(mocks.obterPorTipoCalendario).not.toHaveBeenCalled();
   });
 });

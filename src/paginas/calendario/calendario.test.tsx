@@ -69,7 +69,7 @@ vi.mock("../../services/abrangenciaService", () => ({
 
 vi.mock("../../services/periodoFechamentoService", () => ({
   periodoFechamentoService: {
-    listarCalendarios: vi.fn().mockResolvedValue([]),
+    listarCalendariosAbrangencia: vi.fn().mockResolvedValue([]),
     obterPorTipoCalendario: vi.fn().mockResolvedValue({
       fechamentosBimestres: [],
     }),

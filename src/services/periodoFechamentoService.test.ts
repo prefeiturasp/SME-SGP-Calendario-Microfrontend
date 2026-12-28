@@ -35,29 +35,104 @@ const fechamento = (): FechamentoAbertura => ({
 });
 
 describe("periodoFechamentoService", () => {
-  it("lista e filtra os calendários devolvidos pela API", async () => {
+  it("delega o filtro por nome à API ao listar os tipos de calendário", async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: { itens: [calendario("uuid-a", "Calendário EJA")], total_itens: 2 },
+      })
+      .mockResolvedValueOnce({
+        data: { itens: [calendario("uuid-b", "EJA Semestral")], total_itens: 2 },
+      });
+    const fonte = criarFonteApiPeriodoFechamento({ get, post: vi.fn() });
+
+    const itens = await fonte.listarCalendarios("  Calendário EJA ");
+
+    expect(itens.map((item) => item.id)).toEqual(["uuid-a", "uuid-b"]);
+    expect(get).toHaveBeenCalledTimes(2);
+    get.mock.calls.forEach(([url, config], indice) => {
+      expect(url).toBe("/calendarios/tipos");
+      expect(Object.fromEntries(config.params)).toEqual({
+        pagina_atual: String(indice + 1),
+        tamanho_pagina: "100",
+        nome: "calendario eja",
+      });
+    });
+  });
+
+  it("não envia o filtro por nome quando a pesquisa está vazia", async () => {
+    const get = vi.fn().mockResolvedValue({ data: { itens: [], total_itens: 0 } });
+    const fonte = criarFonteApiPeriodoFechamento({ get, post: vi.fn() });
+
+    await expect(fonte.listarCalendarios()).resolves.toEqual([]);
+    expect(get.mock.calls[0][1].params.has("nome")).toBe(false);
+  });
+
+  it("lista todas as páginas dos calendários da abrangência", async () => {
     const get = vi
       .fn()
       .mockResolvedValueOnce({
         data: {
-          itens: [
-            calendario("uuid-a", "Calendário Fundamental"),
-            calendario("uuid-b", "Calendário EJA"),
-          ],
+          itens: [calendario("uuid-a", "Calendário Fundamental")],
+          total_itens: 2,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          itens: [{ ...calendario("uuid-b", "Calendário EJA"), modalidade: null }],
           total_itens: 2,
         },
       });
     const fonte = criarFonteApiPeriodoFechamento({ get, post: vi.fn() });
 
-    const itens = await fonte.listarCalendarios("eja");
-
-    expect(itens).toEqual([
-      expect.objectContaining({ id: "uuid-b", descricao: "Calendário EJA" }),
+    await expect(fonte.listarCalendariosAbrangencia()).resolves.toEqual([
+      {
+        id: "uuid-a",
+        descricao: "Calendário Fundamental",
+        nome: "Calendário Fundamental",
+        anoLetivo: 2026,
+        periodo: 1,
+        descricaoPeriodo: "Anual",
+        modalidade: "uuid-modalidade",
+      },
+      expect.objectContaining({ id: "uuid-b", modalidade: undefined }),
     ]);
-    expect(get).toHaveBeenCalledWith("/calendarios/tipos", {
+    expect(get).toHaveBeenNthCalledWith(1, "/abrangencia/calendarios", {
       params: { pagina_atual: 1, tamanho_pagina: 100 },
     });
+    expect(get).toHaveBeenNthCalledWith(2, "/abrangencia/calendarios", {
+      params: { pagina_atual: 2, tamanho_pagina: 100 },
+    });
   });
+
+  it("filtra os calendários da abrangência ignorando acentos e caixa", async () => {
+    const get = vi.fn().mockResolvedValue({
+      data: {
+        itens: [
+          calendario("uuid-a", "Calendário Fundamental"),
+          calendario("uuid-b", "Calendário EJA"),
+        ],
+        total_itens: 2,
+      },
+    });
+    const fonte = criarFonteApiPeriodoFechamento({ get, post: vi.fn() });
+
+    const itens = await fonte.listarCalendariosAbrangencia(" CALENDARIO eja ");
+
+    expect(itens.map((item) => item.id)).toEqual(["uuid-b"]);
+  });
+
+  it.each(["listarCalendarios", "listarCalendariosAbrangencia"] as const)(
+    "traduz o erro da API em %s",
+    async (metodo) => {
+      const get = vi.fn().mockRejectedValue({
+        response: { status: 500, data: { mensagem: "Falha na consulta." } },
+      });
+      const fonte = criarFonteApiPeriodoFechamento({ get, post: vi.fn() });
+
+      await expect(fonte[metodo]()).rejects.toThrow("Falha na consulta.");
+    },
+  );
 
   it("consulta o calendário com a aplicação SGP", async () => {
     const dados = fechamento();
