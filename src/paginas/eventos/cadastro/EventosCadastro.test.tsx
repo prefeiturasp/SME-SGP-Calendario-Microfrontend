@@ -46,14 +46,16 @@ const calendario = {
   modalidade: 1,
 };
 
-const renderizar = (rota: string) =>
-  render(
-    <Provider store={createMockStore()}>
+const renderizar = (rota: string, usuario: Record<string, unknown> = {}) => {
+  const base = createMockStore().getState();
+  return render(
+    <Provider store={createMockStore({ ...base, usuario: { ...base.usuario, ...usuario } })}>
       <MemoryRouter initialEntries={[rota]}>
         <EventosCadastro />
       </MemoryRouter>
     </Provider>,
   );
+};
 
 describe("EventosCadastro", () => {
   beforeEach(() => {
@@ -106,6 +108,26 @@ describe("EventosCadastro", () => {
     expect(screen.getByRole("button", { name: "Cadastrar" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Alterar" })).toBeNull();
     expect(document.getElementById("SGP_BUTTON_EXCLUIR")).toBeNull();
+  });
+
+  it("novo sem perfil SME: exige a UE, sem a opção 'Todas'", async () => {
+    servico.buscarDres.mockReturnValue(
+      resposta([{ codigo: "100001", nome: "DRE FICTICIA UM" }]) as never,
+    );
+    renderizar("/calendario-escolar/eventos/novo/1", {
+      possuiPerfilSme: false,
+      possuiPerfilSmeOuDre: true,
+    });
+
+    await waitFor(() =>
+      expect(servico.buscarUes).toHaveBeenCalledWith(
+        "100001",
+        expect.objectContaining({ anoLetivo: 2025 }),
+        true,
+      ),
+    );
+    expect(await screen.findByText("Selecione uma UE")).toBeTruthy();
+    expect(screen.queryByText("Todas")).toBeNull();
   });
 
   it("novo: não salva com campos obrigatórios vazios e exibe as mensagens", async () => {

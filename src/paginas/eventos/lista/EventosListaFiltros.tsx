@@ -1,4 +1,4 @@
-import { Checkbox, Col, Row, Switch } from "antd";
+import { Checkbox, Col, Row } from "antd";
 import type { Dayjs } from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
@@ -25,16 +25,14 @@ import { useEventosLista } from "./EventosListaContext";
 const ESPERA_BUSCA_NOME_MS = 800;
 
 // Tipos de evento disponíveis conforme o recorte escolhido (SME / DRE / UE).
+// A lista é cumulativa: a DRE também mostra os eventos da rede, e a UE, os dois.
 const locaisPorRecorte = (dre?: string, ue?: string): LocalOcorrenciaValor[] => {
+  const rede = [LocalOcorrencia.SME, LocalOcorrencia.SMEUE, LocalOcorrencia.TODOS];
   const todasDres = dre === OPCAO_TODOS;
   const todasUes = ue === OPCAO_TODOS;
-  if (todasDres && todasUes) {
-    return [LocalOcorrencia.SME, LocalOcorrencia.SMEUE, LocalOcorrencia.TODOS];
-  }
-  if (!todasDres && todasUes) return [LocalOcorrencia.DRE, LocalOcorrencia.TODOS];
-  if (!todasDres && !todasUes) {
-    return [LocalOcorrencia.UE, LocalOcorrencia.SMEUE, LocalOcorrencia.TODOS];
-  }
+  if (todasDres && todasUes) return rede;
+  if (!todasDres && todasUes) return [...rede, LocalOcorrencia.DRE];
+  if (!todasDres && !todasUes) return [...rede, LocalOcorrencia.DRE, LocalOcorrencia.UE];
   return [];
 };
 
@@ -60,8 +58,6 @@ const EventosListaFiltros = () => {
     setDataInicio,
     dataFim,
     setDataFim,
-    ehEventosTodaRede,
-    setEhEventosTodaRede,
     setFiltrarNovaConsulta,
   } = useEventosLista();
 
@@ -180,7 +176,7 @@ const EventosListaFiltros = () => {
     let ativo = true;
     setCarregandoUes(true);
     eventoService
-      .buscarUes(codigoDre, consideraHistorico)
+      .buscarUes(codigoDre, calendarioSelecionado, consideraHistorico)
       .then((resposta) => {
         if (!ativo) return;
         const lista = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));
@@ -210,7 +206,7 @@ const EventosListaFiltros = () => {
     usuario.possuiPerfilSmeOuDre,
     usuario.logado,
     setCodigoUe,
-  ]);
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tiposEventoFiltrados = useMemo(() => {
     if (!codigoDre && !codigoUe) return [];
@@ -260,8 +256,6 @@ const EventosListaFiltros = () => {
   })();
 
   const semCalendario = !calendarioSelecionado?.id;
-  const exibirSwitchRede =
-    !!usuario.possuiPerfilSme && codigoDre === OPCAO_TODOS && codigoUe === OPCAO_TODOS;
 
   return (
     <Row gutter={[16, 16]}>
@@ -391,22 +385,6 @@ const EventosListaFiltros = () => {
           onChange={alterarDataFim}
         />
       </Col>
-
-      {exibirSwitchRede && (
-        <Col span={24}>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-            <Switch
-              id="SGP_SWITCH_EXIBIR_EVENTO_VALIDO"
-              checked={ehEventosTodaRede}
-              onChange={(marcado) => {
-                setEhEventosTodaRede(marcado);
-                setFiltrarNovaConsulta(true);
-              }}
-            />
-            Exibir somente eventos válidos para toda a rede
-          </label>
-        </Col>
-      )}
     </Row>
   );
 };

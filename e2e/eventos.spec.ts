@@ -54,6 +54,7 @@ const itemDaLista = (status: number) => ({
   criado_em: "2026-03-01T09:00:00Z",
   data_inicio: "2026-03-10",
   data_fim: "2026-03-10",
+  pode_alterar_excluir_por_perfil_abrangencia: true,
 });
 
 const detalhe = (status: number) => ({
@@ -99,24 +100,22 @@ const responder = (route: Route, corpo: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(corpo) });
 
 const simularApi = async (page: Page) => {
-  await page.route(/\/v1\/abrangencias\//, (route) => {
-    const url = route.request().url();
-    if (/\/dres\/[^/]+\/ues/.test(url)) {
-      return responder(route, [{ codigo: "900001", nome: "UE FICTICIA" }]);
-    }
-    return responder(route, [{ codigo: "100000", nome: "DRE FICTICIA" }]);
-  });
   await page.route(ehApiCalendario, (route) => {
     const cenario = cenarios.get(page) as Cenario;
     const requisicao = route.request();
     const { pathname } = new URL(requisicao.url());
     const caminho = pathname.slice(prefixoCalendario.length);
-    if (caminho.startsWith("/abrangencias/")) return route.fallback();
 
+    if (caminho === "/abrangencia/dres") {
+      return responder(route, [{ codigo: "100000", nome: "DRE FICTICIA" }]);
+    }
+    if (/^\/abrangencia\/dres\/[^/]+\/ues$/.test(caminho)) {
+      return responder(route, [{ codigo: "900001", nome: "UE FICTICIA" }]);
+    }
     if (caminho === "/calendarios/modalidades") {
       return responder(route, pagina([{ codigo_uuid: MODALIDADE, descricao: "FUNDAMENTAL" }]));
     }
-    if (caminho === "/calendarios/tipos") return responder(route, pagina([calendario]));
+    if (caminho === "/abrangencia/calendarios") return responder(route, pagina([calendario]));
     if (caminho === `/calendarios/tipos/${CALENDARIO}`) return responder(route, calendario);
     if (caminho === "/calendarios/tipos-feriado") return responder(route, pagina([]));
     if (caminho.startsWith("/bimestres/")) return responder(route, { quantidade_bimestres: 4 });

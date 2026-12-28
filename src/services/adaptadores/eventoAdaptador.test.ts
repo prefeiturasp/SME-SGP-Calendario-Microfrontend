@@ -30,7 +30,6 @@ describe("paraQueryListagem", () => {
         nomeEvento: "  reunião ",
         dataInicio: "03-01-2026",
         dataFim: "03-31-2026",
-        ehEventosTodaRede: false,
       }),
     ).toEqual({
       pagina_atual: 2,
@@ -42,7 +41,6 @@ describe("paraQueryListagem", () => {
       nome_evento: "reunião",
       data_inicio: "2026-03-01",
       data_fim: "2026-03-31",
-      eh_eventos_toda_rede: undefined,
     });
   });
 
@@ -53,14 +51,12 @@ describe("paraQueryListagem", () => {
       ueId: "",
       ehTodasDres: true,
       ehTodasUes: true,
-      ehEventosTodaRede: true,
     });
 
     expect(consulta.dre_id).toBeUndefined();
     expect(consulta.ue_id).toBeUndefined();
     expect(consulta.nome_evento).toBeUndefined();
     expect(consulta.data_inicio).toBeUndefined();
-    expect(consulta.eh_eventos_toda_rede).toBe(true);
   });
 });
 
@@ -82,6 +78,7 @@ describe("deListagem", () => {
           criado_em: "2026-03-01T09:00:00.123456-03:00",
           data_inicio: "2026-03-10",
           data_fim: null,
+          pode_alterar_excluir_por_perfil_abrangencia: false,
         },
       ],
       total_itens: 31,
@@ -98,6 +95,7 @@ describe("deListagem", () => {
       criadoEm: "2026-03-01T09:00:00",
       dataInicio: "2026-03-10T00:00:00",
       dataFim: null,
+      podeAlterarExcluirPorPerfilAbrangencia: false,
     });
   });
 });

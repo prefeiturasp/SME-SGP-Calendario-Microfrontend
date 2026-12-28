@@ -32,15 +32,10 @@ const EventosListaBotoesAcao = () => {
     setSomenteConsulta(verificaSomenteConsulta(permissoes));
   }, [permissoes]);
 
+  // O backend confere a abrangência e recusa o lote inteiro se um evento estiver fora.
   const podeAlterarExcluir = useMemo(
-    () =>
-      eventosSelecionados.some(
-        (item) =>
-          usuario.possuiPerfilSme ||
-          (!!item.dreId &&
-            ((usuario.possuiPerfilDre && item.ueId) || item.criadoRF === usuario.rf)),
-      ),
-    [eventosSelecionados, usuario],
+    () => eventosSelecionados.every((item) => !!item.podeAlterarExcluirPorPerfilAbrangencia),
+    [eventosSelecionados],
   );
 
   const excluir = async () => {
