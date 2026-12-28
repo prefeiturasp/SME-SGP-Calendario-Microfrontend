@@ -29,6 +29,7 @@ export type Evento = {
   criadoEm: string; // ISO
   dataInicio: string; // ISO
   dataFim: string | null; // ISO
+  podeAlterarExcluirPorPerfilAbrangencia: boolean;
 };
 
 export type Paginado<T> = { items: T[]; totalRegistros: number };
@@ -43,7 +44,6 @@ export type FiltroEventos = {
   nomeEvento?: string;
   dataInicio?: string; // MM-DD-YYYY
   dataFim?: string; // MM-DD-YYYY
-  ehEventosTodaRede?: boolean;
 };
 
 export type TipoCalendarioDetalhe = TipoCalendario & {

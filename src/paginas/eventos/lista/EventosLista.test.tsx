@@ -43,6 +43,7 @@ const eventos = [
     criadoEm: "2025-01-10T09:00:00",
     dataInicio: "2025-02-03T00:00:00",
     dataFim: "2025-02-04T00:00:00",
+    podeAlterarExcluirPorPerfilAbrangencia: true,
   },
   {
     id: 2,
@@ -54,6 +55,7 @@ const eventos = [
     criadoEm: "2025-01-11T09:00:00",
     dataInicio: "2025-03-03T00:00:00",
     dataFim: "2025-03-03T00:00:00",
+    podeAlterarExcluirPorPerfilAbrangencia: false,
   },
 ];
 
@@ -199,14 +201,19 @@ describe("EventosLista", () => {
     expect(servico.listar.mock.calls.length).toBe(chamadas);
   });
 
-  it("exibe o switch de rede apenas com DRE e UE Todas e perfil SME", async () => {
+  it("Excluir fica desabilitado se algum selecionado está fora da abrangência", async () => {
     renderizar();
-    expect(screen.queryByText("Exibir somente eventos válidos para toda a rede")).toBeNull();
     await escolherCalendario();
-    expect(
-      await screen.findByText("Exibir somente eventos válidos para toda a rede"),
-    ).toBeTruthy();
-  });
+    await screen.findByText("Evento fictício B");
+    const botaoExcluir = () => screen.getByRole("button", { name: /excluir/i }) as HTMLButtonElement;
+    const caixas = () => within(screen.getByRole("table")).getAllByRole("checkbox");
+
+    fireEvent.click(caixas()[1]);
+    await waitFor(() => expect(botaoExcluir().disabled).toBe(false));
+    fireEvent.click(caixas()[2]);
+
+    await waitFor(() => expect(botaoExcluir().disabled).toBe(true));
+  }, 60000);
 
   it("Excluir fica desabilitado sem seleção; com seleção confirma e chama deletar", async () => {
     renderizar();

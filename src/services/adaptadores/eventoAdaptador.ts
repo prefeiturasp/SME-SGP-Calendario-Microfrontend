@@ -33,6 +33,7 @@ export type ItemEventoApi = {
   criado_em: string;
   data_inicio: string;
   data_fim: string | null;
+  pode_alterar_excluir_por_perfil_abrangencia: boolean;
 };
 
 export type DetalheEventoApi = {
@@ -107,7 +108,6 @@ export const paraQueryListagem = (pagina: number, registros: number, filtro: Fil
   nome_evento: filtro.nomeEvento?.trim() || undefined,
   data_inicio: deMMDDYYYY(filtro.dataInicio),
   data_fim: deMMDDYYYY(filtro.dataFim),
-  eh_eventos_toda_rede: filtro.ehEventosTodaRede || undefined,
 });
 
 export const deItemLista = (item: ItemEventoApi): Evento => ({
@@ -124,6 +124,7 @@ export const deItemLista = (item: ItemEventoApi): Evento => ({
   criadoEm: horaSemFuso(item.criado_em) ?? "",
   dataInicio: dia(item.data_inicio) ?? "",
   dataFim: dia(item.data_fim),
+  podeAlterarExcluirPorPerfilAbrangencia: item.pode_alterar_excluir_por_perfil_abrangencia,
 });
 
 export const deListagem = (dados: PaginaApi<ItemEventoApi>): Paginado<Evento> => ({

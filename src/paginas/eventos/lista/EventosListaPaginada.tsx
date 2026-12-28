@@ -60,7 +60,6 @@ const EventosListaPaginada = () => {
     nomeEvento,
     dataInicio,
     dataFim,
-    ehEventosTodaRede,
     filtrarNovaConsulta,
     setFiltrarNovaConsulta,
     setEventosSelecionados,
@@ -83,7 +82,6 @@ const EventosListaPaginada = () => {
       nomeEvento,
       dataInicio: dataInicio ? dataInicio.format("MM-DD-YYYY") : "",
       dataFim: dataFim ? dataFim.format("MM-DD-YYYY") : "",
-      ehEventosTodaRede,
     });
   }, [
     calendarioSelecionado,
@@ -93,7 +91,6 @@ const EventosListaPaginada = () => {
     nomeEvento,
     dataInicio,
     dataFim,
-    ehEventosTodaRede,
   ]);
 
   // Mudança de abrangência refaz o filtro na hora.

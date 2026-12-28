@@ -158,19 +158,6 @@ const destacarCampos = (form: FormikProps<ValoresEvento> | null, erros: ErroCamp
   });
 };
 
-const podeAlterarOuExcluir = (
-  evento: EventoDetalhe,
-  usuario: { possuiPerfilSme?: boolean; possuiPerfilDre?: boolean; rf?: string },
-) => {
-  if (!evento.dreId) return !!usuario.possuiPerfilSme;
-  return !!(
-    usuario.possuiPerfilSme ||
-    (usuario.possuiPerfilDre && evento.dreId) ||
-    evento.criadoRF === usuario.rf ||
-    evento.podeAlterarExcluirPorPerfilAbrangencia
-  );
-};
-
 const tratarFalhaSalvar = async (
   error_: unknown,
   payload: PayloadEvento | null,
@@ -396,7 +383,7 @@ const EventosCadastroForm = () => {
 
         setAguardandoAprovacao(evento.status === StatusEvento.AguardandoAprovacao);
         setPodeAlterarEvento(evento.podeAlterar);
-        setPodeAlterarExcluir(podeAlterarOuExcluir(evento, usuario));
+        setPodeAlterarExcluir(evento.podeAlterarExcluirPorPerfilAbrangencia);
         setValoresIniciais({
           id: evento.id,
           tipoCalendarioId: String(evento.tipoCalendarioId),

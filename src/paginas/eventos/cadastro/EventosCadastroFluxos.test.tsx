@@ -461,25 +461,19 @@ describe("EventosCadastro — bloqueios", () => {
     expect((screen.getByRole("button", { name: "Alterar" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("perfil SME mantém Excluir habilitado mesmo sem a permissão por abrangência", async () => {
-    await abrirEdicao({ podeAlterarExcluirPorPerfilAbrangencia: false });
-
-    await waitFor(() => expect(botaoExcluir().disabled).toBe(false));
-  });
-
-  it("autor do evento mantém Excluir habilitado mesmo sem a permissão por abrangência", async () => {
+  it("ser o autor não libera Excluir sem a permissão por abrangência", async () => {
     await abrirEdicao(
       { podeAlterarExcluirPorPerfilAbrangencia: false, criadoRF: "0000009", dreId: "100000" },
       SEM_PERFIL_DE_REDE,
     );
 
-    await waitFor(() => expect(botaoExcluir().disabled).toBe(false));
+    await waitFor(() => expect(botaoExcluir().disabled).toBe(true));
   });
 
-  it("evento de toda a rede só é excluído pela SME, mesmo pelo autor", async () => {
-    await abrirEdicao({ criadoRF: "0000009", dreId: null }, SEM_PERFIL_DE_REDE);
+  it("a permissão por abrangência libera Excluir mesmo sem ser o autor", async () => {
+    await abrirEdicao({ dreId: "100000" }, SEM_PERFIL_DE_REDE);
 
-    await waitFor(() => expect(botaoExcluir().disabled).toBe(true));
+    await waitFor(() => expect(botaoExcluir().disabled).toBe(false));
   });
 
   it("exclusão recusada mostra o motivo e fica na tela", async () => {

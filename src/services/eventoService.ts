@@ -1,8 +1,10 @@
 import { getCalendarioApiUrl } from "../config";
+import type { TipoCalendario } from "../core/constantes";
 import { normalizarErroApi } from "../core/erroApi";
+import { mesclarAbrangencias, type Abrangencia } from "../core/regras/reabertura";
 import { deleteSgp, getSgp, postSgp, putSgp } from "../core/servico/apiSgp";
 import type { FiltroEventos, MensagemSalvar, PayloadEvento } from "../types/eventos";
-import { abrangenciaService } from "./abrangenciaService";
+import { abrangenciaApi } from "./abrangenciaApi";
 import {
   bimestresAte,
   deDetalhe,
@@ -57,19 +59,40 @@ const tiposEventoAtivos = () =>
     (await todasAsPaginas<TipoEventoApi>(TIPOS_EVENTO)).filter((tipo) => tipo.ativo),
   );
 
+// Com histórico, os vínculos atuais e os históricos vêm juntos.
+const listarAbrangencias = (
+  consideraHistorico: boolean,
+  listar: (historico: boolean) => Promise<{ data: Abrangencia[] }>,
+) =>
+  comErroNormalizado(async () => {
+    const [atuais, historicas] = await Promise.all([
+      listar(false),
+      consideraHistorico ? listar(true) : Promise.resolve(undefined),
+    ]);
+    return { data: mesclarAbrangencias(atuais.data, historicas?.data) };
+  });
+
 export const eventoService = {
   obterTiposCalendario: (descricao = "") =>
-    calendarioService.obterTiposCalendarioAutoComplete(descricao),
+    calendarioService.obterCalendariosDaAbrangencia(descricao),
   obterTipoCalendarioPorId: (id: number | string) => calendarioService.obterTipoCalendario(id),
   obterTiposCalendarioPorAno: async (ano: number) => {
-    const { data } = await calendarioService.obterTiposCalendarioAutoComplete("");
+    const { data } = await calendarioService.obterCalendariosDaAbrangencia("");
     return { data: data.filter((calendario) => calendario.anoLetivo === ano) };
   },
 
-  // DRE e UE vêm da abrangência do usuário no SGP.
-  buscarDres: (consideraHistorico = false) => abrangenciaService.buscarDres(consideraHistorico),
-  buscarUes: (dre: string, consideraHistorico = false) =>
-    abrangenciaService.buscarUes(dre, null, consideraHistorico),
+  buscarDres: (consideraHistorico = false) =>
+    listarAbrangencias(consideraHistorico, abrangenciaApi.listarDres),
+  buscarUes: (
+    dre: string,
+    calendario?: Pick<TipoCalendario, "anoLetivo" | "modalidadeLegada">,
+    consideraHistorico = false,
+  ) => {
+    const modalidade = calendarioService.converterModalidade(calendario?.modalidadeLegada);
+    return listarAbrangencias(consideraHistorico, (historico) =>
+      abrangenciaApi.listarUes(dre, modalidade, historico, calendario?.anoLetivo),
+    );
+  },
 
   obterTiposEvento: async () => ({
     data: { items: (await tiposEventoAtivos()).map(deTipoEvento) },

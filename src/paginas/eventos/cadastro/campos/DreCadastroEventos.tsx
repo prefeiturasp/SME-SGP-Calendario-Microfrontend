@@ -33,7 +33,7 @@ const DreCadastroEventos = ({
     let ativo = true;
     setCarregando(true);
     eventoService
-      .buscarDres()
+      .buscarDres(true)
       .then((resposta) => {
         if (!ativo) return;
         const dres = comoLista<Abrangencia>(resposta.data).sort(ordenarPorNome("nome"));

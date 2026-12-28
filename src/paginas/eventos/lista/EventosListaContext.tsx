@@ -21,8 +21,6 @@ type EventosListaEstado = {
   setDataInicio: (valor: Dayjs | null) => void;
   dataFim: Dayjs | null;
   setDataFim: (valor: Dayjs | null) => void;
-  ehEventosTodaRede: boolean;
-  setEhEventosTodaRede: (valor: boolean) => void;
   eventosSelecionados: Linha[];
   setEventosSelecionados: (valor: Linha[]) => void;
   /** Sinaliza que os filtros mudaram e a lista deve ser consultada de novo. */
@@ -46,7 +44,6 @@ export const EventosListaProvider = ({ children }: { children: ReactNode }) => {
   const [nomeEvento, setNomeEvento] = useState("");
   const [dataInicio, setDataInicio] = useState<Dayjs | null>(null);
   const [dataFim, setDataFim] = useState<Dayjs | null>(null);
-  const [ehEventosTodaRede, setEhEventosTodaRede] = useState(false);
   const [eventosSelecionados, setEventosSelecionados] = useState<Linha[]>([]);
   const [filtrarNovaConsulta, setFiltrarNovaConsulta] = useState(false);
   const [versaoLista, setVersaoLista] = useState(0);
@@ -70,8 +67,6 @@ export const EventosListaProvider = ({ children }: { children: ReactNode }) => {
       setDataInicio,
       dataFim,
       setDataFim,
-      ehEventosTodaRede,
-      setEhEventosTodaRede,
       eventosSelecionados,
       setEventosSelecionados,
       filtrarNovaConsulta,
@@ -90,7 +85,6 @@ export const EventosListaProvider = ({ children }: { children: ReactNode }) => {
       nomeEvento,
       dataInicio,
       dataFim,
-      ehEventosTodaRede,
       eventosSelecionados,
       filtrarNovaConsulta,
       versaoLista,

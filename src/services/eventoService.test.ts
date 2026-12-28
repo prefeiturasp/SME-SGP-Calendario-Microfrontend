@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { definirUrlApiCalendario } from "../config";
+import { Modalidade, ModalidadeTipoCalendario } from "../core/constantes";
 
 vi.mock("../core/servico/apiSgp", () => ({
   getSgp: vi.fn(),
@@ -150,6 +151,32 @@ describe("eventoService", () => {
 
     await expect(eventoService.salvar(0, payload)).rejects.toMatchObject({
       response: { status: 400, data: { mensagens: ["Informe o nome."] } },
+    });
+  });
+
+  it("junta as DREs atuais e históricas sem repetir", async () => {
+    get.mockImplementation(((_rota: string, opcoes: { params: { considera_historico: boolean } }) =>
+      Promise.resolve({
+        data: opcoes.params.considera_historico
+          ? [{ codigo: "1" }, { codigo: "2" }]
+          : [{ codigo: "1" }],
+      })) as never);
+
+    expect((await eventoService.buscarDres()).data).toEqual([{ codigo: "1" }]);
+    expect((await eventoService.buscarDres(true)).data).toEqual([{ codigo: "1" }, { codigo: "2" }]);
+  });
+
+  it("busca as UEs pela modalidade e pelo ano do calendário", async () => {
+    get.mockResolvedValue({ data: [] } as never);
+
+    await eventoService.buscarUes("100000", {
+      anoLetivo: 2026,
+      modalidadeLegada: ModalidadeTipoCalendario.EJA,
+    });
+
+    expect(get).toHaveBeenCalledWith("/abrangencia/dres/100000/ues", {
+      ...config,
+      params: { considera_historico: false, modalidade: Modalidade.EJA, ano_letivo: 2026 },
     });
   });
 });
