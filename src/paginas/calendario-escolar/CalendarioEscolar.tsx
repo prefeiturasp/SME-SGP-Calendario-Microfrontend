@@ -11,6 +11,7 @@ import { SelectCampo } from "../../componentes/ui/SelectCampo";
 import {
   comOpcaoTodas,
   converterModalidade,
+  EXIBIR_BOTAO_IMPRIMIR,
   mapearAbrangencias,
   type DiasLetivos,
   type FiltrosCalendarioEscolar,
@@ -304,16 +305,18 @@ const CalendarioEscolar = () => {
         </div>
 
         <div className="calendario-escolar-acoes">
-          <Loader loading={imprimindo}>
-            <Botao
-              id="btn-imprimir-relatorio-calendario"
-              cor="azul"
-              titulo="Imprimir"
-              disabled={!tipoSelecionado}
-              onClick={() => void imprimir()}
-              icone={<FontAwesomeIcon icon={faPrint} className="" />}
-            />
-          </Loader>
+          {EXIBIR_BOTAO_IMPRIMIR && (
+            <Loader loading={imprimindo}>
+              <Botao
+                id="btn-imprimir-relatorio-calendario"
+                cor="azul"
+                titulo="Imprimir"
+                disabled={!tipoSelecionado}
+                onClick={() => void imprimir()}
+                icone={<FontAwesomeIcon icon={faPrint} className="" />}
+              />
+            </Loader>
+          )}
           <div className="calendario-escolar-dias-letivos">
             {abaixoDoMinimo && (
               <div className="calendario-escolar-label-dias abaixo">
