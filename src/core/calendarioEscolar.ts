@@ -5,6 +5,8 @@ import {
 } from "./constantes";
 import { ordenarPorNome } from "./regras/reabertura";
 
+export const EXIBIR_BOTAO_IMPRIMIR: boolean = false;
+
 export const NOMES_MESES = [
   "Janeiro",
   "Fevereiro",

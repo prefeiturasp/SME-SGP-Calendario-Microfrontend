@@ -31,6 +31,18 @@ vi.mock("../../services/calendarioEscolarService", () => ({
   },
 }));
 
+const impressao = vi.hoisted(() => ({ exibir: undefined as boolean | undefined }));
+
+vi.mock("../../core/calendarioEscolar", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../core/calendarioEscolar")>();
+  return {
+    ...original,
+    get EXIBIR_BOTAO_IMPRIMIR() {
+      return impressao.exibir ?? original.EXIBIR_BOTAO_IMPRIMIR;
+    },
+  };
+});
+
 const Localizacao = () => <output aria-label="Rota atual">{useLocation().pathname}</output>;
 
 const renderizar = (usuario?: Record<string, unknown>) =>
@@ -79,6 +91,7 @@ describe("tela de calendário escolar", () => {
   });
 
   afterEach(() => {
+    impressao.exibir = undefined;
     vi.clearAllMocks();
   });
 
@@ -94,7 +107,18 @@ describe("tela de calendário escolar", () => {
     expect(screen.getByLabelText("Calendário")).toBeTruthy();
   });
 
+  it("oculta o botão de imprimir enquanto a impressão estiver desativada", async () => {
+    servico.obterTiposCalendario.mockResolvedValue({
+      data: [tiposCalendarioMock[0]],
+    } as never);
+    renderizar();
+
+    expect(await screen.findByText("Nº de dias letivos: 211")).toBeTruthy();
+    expect(document.getElementById("btn-imprimir-relatorio-calendario")).toBeNull();
+  });
+
   it("auto-seleciona o único calendário, mostra dias letivos e permite imprimir", async () => {
+    impressao.exibir = true;
     servico.obterTiposCalendario.mockResolvedValue({
       data: [tiposCalendarioMock[0]],
     } as never);
@@ -184,6 +208,7 @@ describe("tela de calendário escolar", () => {
   });
 
   it("mostra o erro quando a impressão falha", async () => {
+    impressao.exibir = true;
     servico.obterTiposCalendario.mockResolvedValue({
       data: [tiposCalendarioMock[0]],
     } as never);
